@@ -192,10 +192,19 @@ class BluetoothRemotePlayer(
         lastSourceArtIdentity = identity
         artJob?.cancel()
         artJob = scope.launch {
-            val prepared = withContext(artworkDispatcher) {
-                ArtworkBitmap.downsampleOwned(owned)
+            val prepared = try {
+                withContext(artworkDispatcher) {
+                    ArtworkBitmap.downsampleOwned(owned)
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                // Decode aborted — free the software copy if it was never published.
+                recycleOrphanArtwork(owned)
+                throw cancelled
             }
-            if (generation != artGeneration) return@launch
+            if (generation != artGeneration) {
+                recycleOrphanArtwork(prepared)
+                return@launch
+            }
             cachedArtwork = prepared
             val current = _state.value
             if (current.artwork !== prepared) {
@@ -211,7 +220,16 @@ class BluetoothRemotePlayer(
         artJob?.cancel()
         artJob = null
         artGeneration++
+        // Leave prior bitmaps to GC — they may still be bound in Compose/notification.
         cachedArtwork = null
         lastSourceArtIdentity = 0
+    }
+
+    /** Recycle a bitmap that was never published to [cachedArtwork] / player state. */
+    private fun recycleOrphanArtwork(bitmap: Bitmap?) {
+        if (bitmap == null || bitmap.isRecycled) return
+        if (bitmap === cachedArtwork) return
+        if (bitmap === _state.value.artwork) return
+        runCatching { bitmap.recycle() }
     }
 }

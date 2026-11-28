@@ -4,7 +4,7 @@ import com.carplay.music.domain.PlayerState
 import kotlin.math.abs
 
 /**
- * Keys / gates so 250–500ms position ticks don't fan out to notification,
+ * Keys / gates so ~1s position ticks don't fan out to notification,
  * MediaSession, or overlay when only the scrubber clock moved.
  */
 object PlayerStateDedupe {

@@ -41,14 +41,6 @@ object ArtworkBitmap {
         return scaled
     }
 
-    /**
-     * Convenience: software copy + downsample. Prefer the two-step async path in playback code.
-     */
-    fun downsample(source: Bitmap?): Bitmap? {
-        val copy = takeSoftwareCopy(source) ?: return null
-        return downsampleOwned(copy)
-    }
-
     fun identity(bitmap: Bitmap?): Int {
         if (bitmap == null || bitmap.isRecycled) return 0
         return System.identityHashCode(bitmap)
