@@ -2,6 +2,8 @@
 
 Android car music **remote** for low-end head units (`1.0.0`).
 
+Built as a head-unit player for drives with a **toddler** — the optional dancing cat is there to keep little eyes interested on the road, while grown-ups keep control from the phone.
+
 **Stack:** Kotlin, Jetpack Compose, Bluetooth (phone → car)
 
 **How it works:** Play music on your **phone** (Apple Music, Spotify, YouTube Music, etc.). Audio reaches the car over **Bluetooth A2DP**. This app is a head-unit Now Playing / remote-control UI — it does **not** stream audio itself and does **not** create a second Bluetooth pairing.
@@ -11,7 +13,7 @@ Android car music **remote** for low-end head units (`1.0.0`).
 ## Features
 
 - Session artwork when notification access is granted
-- Background media notification (while playing / on Bluetooth)
+- Background media notification (while playing, or while a phone media session is active)
 - Optional floating mini player (display-over-apps; off by default)
 - Optional genre dancing cat on Playing (off by default; milk rest for last ~20s of a track, resumes ~10s into the next)
 - Low-RAM friendly blur gate and artwork downsampling
@@ -59,4 +61,4 @@ Issues and PRs welcome. Keep changes scoped; run unit tests before opening a PR.
 
 ## License
 
-**TBD** — add a root `LICENSE` before publishing the repo publicly (no project license file yet). Outfit font is separately licensed under the OFL (see above).
+[MIT](LICENSE) © 2026 Godswill Okokon. Outfit font is separately licensed under the OFL (see above).
