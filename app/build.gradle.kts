@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val musicKitDir = rootProject.layout.projectDirectory.dir("vendor/musickit").asFile
+val musicKitAars = musicKitDir
+    .listFiles()
+    ?.filter { it.isFile && it.extension.equals("aar", ignoreCase = true) }
+    .orEmpty()
+
 android {
     namespace = "com.carplay.music"
     compileSdk = 34
@@ -14,6 +20,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("boolean", "MUSICKIT_AVAILABLE", "${musicKitAars.isNotEmpty()}")
     }
 
     buildTypes {
@@ -37,6 +44,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -61,6 +69,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.4")
+
+    // Optional: drop Apple MusicKit AARs into vendor/musickit/ (gitignored).
+    musicKitAars.forEach { aar ->
+        implementation(files(aar))
+    }
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
