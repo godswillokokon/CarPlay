@@ -13,11 +13,11 @@ import kotlin.random.Random
 
 /**
  * In-memory player for UI development without a Bluetooth phone session.
- * Advances position at ~5 Hz while playing.
+ * Advances position at ~1 Hz while playing (enough for scrubber + cat energy on HUs).
  */
 class FakePlayer(
     private val scope: CoroutineScope,
-    private val tickMs: Long = 250L,
+    private val tickMs: Long = 1_000L,
     private val random: Random = Random.Default,
 ) : PlayerFacade {
 

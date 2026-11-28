@@ -5,13 +5,17 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.carplay.music.domain.PlayerState
-import com.carplay.music.playback.ArtworkBitmap
+import com.carplay.music.playback.OverlayVisualKey
 import com.carplay.music.playback.PlayerController
+import com.carplay.music.playback.PlayerStateDedupe
+import com.carplay.music.playback.playbackEdgeKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -71,11 +75,24 @@ class FloatingMiniPlayerCoordinator(
             },
         )
 
+        // Play/pause / track edges only — ignore position ticks.
         scope.launch {
-            controller.playerState.collect { state ->
-                onPlaybackEdge(state)
-                applyWindow(state)
-            }
+            controller.playerState
+                .map { it.playbackEdgeKey() }
+                .distinctUntilChanged()
+                .collect { applyPlaybackEdge(controller.playerState.value) }
+        }
+
+        // WindowManager updates only when title/art/play/visibility change.
+        scope.launch {
+            controller.playerState
+                .map { state -> PlayerStateDedupe.overlayVisualKey(state, computeShow(state)) }
+                .distinctUntilChanged()
+                .collect { visual ->
+                    if (visual == lastVisualKey) return@collect
+                    lastVisualKey = visual
+                    bindWindow(show = visual.show, state = controller.playerState.value)
+                }
         }
     }
 
@@ -100,7 +117,7 @@ class FloatingMiniPlayerCoordinator(
 
     fun isPreferenceEnabled(): Boolean = preferences.enabled
 
-    private fun onPlaybackEdge(state: PlayerState) {
+    private fun applyPlaybackEdge(state: PlayerState) {
         when {
             state.isPlaying -> {
                 if (!wasPlaying) {
@@ -122,10 +139,12 @@ class FloatingMiniPlayerCoordinator(
             }
         }
         wasPlaying = state.isPlaying
+        // Visibility may change when play/pause flips grace — re-evaluate once.
+        applyWindow(state)
     }
 
-    private fun applyWindow(state: PlayerState) {
-        val show = shouldShowFloatingMini(
+    private fun computeShow(state: PlayerState): Boolean =
+        shouldShowFloatingMini(
             FloatingMiniVisibilityInput(
                 appInForeground = appInForeground,
                 overlayGranted = OverlayPermission.isGranted(app),
@@ -136,17 +155,16 @@ class FloatingMiniPlayerCoordinator(
                 userDismissed = userDismissed,
             ),
         )
-        val visual = OverlayVisualKey(
-            show = show,
-            title = state.currentTrack?.title,
-            artist = state.currentTrack?.artist,
-            isPlaying = state.isPlaying,
-            artId = ArtworkBitmap.identity(state.artwork),
-            trackId = state.currentTrack?.id,
-        )
+
+    private fun applyWindow(state: PlayerState) {
+        val show = computeShow(state)
+        val visual = PlayerStateDedupe.overlayVisualKey(state, show)
         if (visual == lastVisualKey) return
         lastVisualKey = visual
+        bindWindow(show = show, state = state)
+    }
 
+    private fun bindWindow(show: Boolean, state: PlayerState) {
         if (show) {
             if (window.isShowing) {
                 window.update(state)
@@ -157,15 +175,6 @@ class FloatingMiniPlayerCoordinator(
             window.hide()
         }
     }
-
-    private data class OverlayVisualKey(
-        val show: Boolean,
-        val title: String?,
-        val artist: String?,
-        val isPlaying: Boolean,
-        val artId: Int,
-        val trackId: String?,
-    )
 
     companion object {
         const val PAUSE_GRACE_MS = 30_000L

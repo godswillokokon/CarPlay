@@ -186,6 +186,6 @@ class ActiveMediaSessionSource(
     }
 
     companion object {
-        private const val POSITION_TICK_MS = 500L
+        private const val POSITION_TICK_MS = 1_000L
     }
 }

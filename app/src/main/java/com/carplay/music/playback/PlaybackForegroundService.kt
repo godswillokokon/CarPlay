@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import androidx.core.app.NotificationManagerCompat
@@ -33,9 +32,8 @@ class PlaybackForegroundService : Service() {
     private var mediaSession: MediaSessionCompat? = null
     private lateinit var controller: PlayerController
 
-    private var lastMetaKey: String? = null
-    private var lastNotifyAtMs = 0L
-    private var lastPlaying: Boolean? = null
+    private var lastNotificationKey: String? = null
+    private var lastTransportKey: String? = null
 
     private val sessionCallback = object : MediaSessionCompat.Callback() {
         override fun onPlay() = controller.play()
@@ -91,8 +89,8 @@ class PlaybackForegroundService : Service() {
 
     private fun startAsForeground(state: PlayerState) {
         val session = mediaSession ?: return
-        lastMetaKey = null
-        lastNotifyAtMs = 0L
+        lastNotificationKey = null
+        lastTransportKey = null
         val notification = PlaybackNotificationFactory.build(this, state, session.sessionToken)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(
@@ -104,30 +102,19 @@ class PlaybackForegroundService : Service() {
         } else {
             startForeground(PlaybackNotificationFactory.NOTIFICATION_ID, notification)
         }
-        publish(state, forceNotification = true)
+        publish(state, force = true)
     }
 
-    private fun publish(state: PlayerState, forceNotification: Boolean = false) {
+    private fun publish(state: PlayerState, force: Boolean = false) {
         val session = mediaSession ?: return
         val track = state.currentTrack
-        val metaKey = buildString {
-            append(track?.id)
-            append('|')
-            append(track?.title)
-            append('|')
-            append(track?.artist)
-            append('|')
-            append(track?.album)
-            append('|')
-            append(state.durationMs)
-            append('|')
-            append(ArtworkBitmap.identity(state.artwork))
-            append('|')
-            append(state.isBluetooth)
-        }
-        val metaChanged = metaKey != lastMetaKey
+        val notificationKey = PlayerStateDedupe.notificationContentKey(state)
+        val transportKey = PlayerStateDedupe.sessionTransportKey(state)
+        val metaChanged = force || notificationKey != lastNotificationKey
+        val transportChanged = force || transportKey != lastTransportKey
+
         if (metaChanged) {
-            lastMetaKey = metaKey
+            lastNotificationKey = notificationKey
             val metadata = MediaMetadataCompat.Builder()
                 .putString(
                     MediaMetadataCompat.METADATA_KEY_TITLE,
@@ -150,19 +137,19 @@ class PlaybackForegroundService : Service() {
             session.setMetadata(metadata)
         }
 
-        session.setPlaybackState(PlaybackNotificationFactory.playbackState(state))
+        // Shade progress extrapolates while playing — only re-anchor ~1s or on transport edges.
+        if (transportChanged) {
+            lastTransportKey = transportKey
+            session.setPlaybackState(PlaybackNotificationFactory.playbackState(state))
+        }
 
-        val playingChanged = lastPlaying != state.isPlaying
-        lastPlaying = state.isPlaying
-        val now = SystemClock.elapsedRealtime()
-        val dueForUiRefresh = now - lastNotifyAtMs >= NOTIFY_MIN_INTERVAL_MS
-        if (forceNotification || metaChanged || playingChanged || dueForUiRefresh) {
+        // Notification content has no elapsed clock — skip position-only rebuilds.
+        if (metaChanged) {
             val notification = PlaybackNotificationFactory.build(this, state, session.sessionToken)
             runCatching {
                 NotificationManagerCompat.from(this)
                     .notify(PlaybackNotificationFactory.NOTIFICATION_ID, notification)
             }
-            lastNotifyAtMs = now
         }
     }
 
@@ -182,7 +169,6 @@ class PlaybackForegroundService : Service() {
 
     companion object {
         private const val SESSION_TAG = "CarPlayMusic"
-        private const val NOTIFY_MIN_INTERVAL_MS = 1_000L
 
         const val ACTION_PLAY = "com.carplay.music.playback.PLAY"
         const val ACTION_PAUSE = "com.carplay.music.playback.PAUSE"

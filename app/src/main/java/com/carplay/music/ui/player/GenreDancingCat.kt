@@ -106,8 +106,10 @@ fun GenreDancingCat(
     }
 
     // Latch end-of-track rest across the next song's intro (cleared once dancing again).
+    // Key on whole seconds so sub-second position ticks don't restart the effect.
     var carryRestAcrossTrack by remember { mutableStateOf(false) }
-    LaunchedEffect(trackId, positionMs, durationMs, active) {
+    val positionSec = positionMs / 1_000L
+    LaunchedEffect(trackId, positionSec, durationMs, active) {
         if (!active) return@LaunchedEffect
         carryRestAcrossTrack = CatEnergy.shouldCarryRest(
             positionMs = positionMs,

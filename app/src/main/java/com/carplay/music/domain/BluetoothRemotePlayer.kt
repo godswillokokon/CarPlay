@@ -8,6 +8,7 @@ import com.carplay.music.data.bluetooth.RemoteSessionSource
 import com.carplay.music.data.bluetooth.clampedPositionMs
 import com.carplay.music.data.bluetooth.toTrack
 import com.carplay.music.playback.ArtworkBitmap
+import com.carplay.music.playback.PlayerStateDedupe
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +145,7 @@ class BluetoothRemotePlayer(
 
         if (sameMeta) {
             val position = if (snapshot.sessionActive) snapshot.clampedPositionMs() else 0L
-            if (previous.positionMs != position) {
+            if (PlayerStateDedupe.shouldPublishPosition(previous.positionMs, position)) {
                 _state.value = previous.copy(positionMs = position)
             }
             return
