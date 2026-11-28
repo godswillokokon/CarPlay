@@ -29,6 +29,8 @@ class PlayerViewModel : ViewModel() {
 
     fun toggleRepeat() = player.toggleRepeat()
 
+    fun skipToIndex(index: Int) = player.skipToIndex(index)
+
     override fun onCleared() {
         player.release()
         super.onCleared()

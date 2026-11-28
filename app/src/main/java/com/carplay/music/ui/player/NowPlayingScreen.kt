@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -56,6 +59,7 @@ fun NowPlayingScreen(
     viewModel: PlayerViewModel = viewModel(),
 ) {
     val state by viewModel.playerState.collectAsStateWithLifecycle()
+    var showUpNext by remember { mutableStateOf(false) }
 
     NowPlayingContent(
         state = state,
@@ -65,7 +69,19 @@ fun NowPlayingScreen(
         onSeek = viewModel::seekTo,
         onToggleShuffle = viewModel::toggleShuffle,
         onToggleRepeat = viewModel::toggleRepeat,
+        onOpenUpNext = { showUpNext = true },
     )
+
+    if (showUpNext) {
+        UpNextSheet(
+            items = state.upNextItems(),
+            onDismiss = { showUpNext = false },
+            onTrackClick = { index ->
+                viewModel.skipToIndex(index)
+                showUpNext = false
+            },
+        )
+    }
 }
 
 @Composable
@@ -77,6 +93,7 @@ fun NowPlayingContent(
     onSeek: (Long) -> Unit,
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
+    onOpenUpNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -107,6 +124,7 @@ fun NowPlayingContent(
                     onSeek = onSeek,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
+                    onOpenUpNext = onOpenUpNext,
                     modifier = Modifier.weight(1.2f),
                 )
             }
@@ -130,6 +148,7 @@ fun NowPlayingContent(
                     onSeek = onSeek,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
+                    onOpenUpNext = onOpenUpNext,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -174,9 +193,12 @@ private fun ControlsColumn(
     onSeek: (Long) -> Unit,
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
+    onOpenUpNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val track = state.currentTrack
+    val upNextCount = state.upNextItems().size
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -216,6 +238,26 @@ private fun ControlsColumn(
             onToggleRepeat = onToggleRepeat,
             enabled = track != null,
         )
+
+        TextButton(
+            onClick = onOpenUpNext,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .heightIn(min = 56.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (upNextCount == 0) "Up Next" else "Up Next ($upNextCount)",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

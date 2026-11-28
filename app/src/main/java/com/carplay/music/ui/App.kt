@@ -32,6 +32,7 @@ private fun NowPlayingLandscapePreview() {
             onSeek = {},
             onToggleShuffle = {},
             onToggleRepeat = {},
+            onOpenUpNext = {},
         )
     }
 }
