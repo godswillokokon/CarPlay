@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.carplay.music.domain.FakePlayer
 import com.carplay.music.domain.PlayerState
-import com.carplay.music.domain.SampleTracks
+import com.carplay.music.domain.Track
 import kotlinx.coroutines.flow.StateFlow
 
 class PlayerViewModel : ViewModel() {
@@ -13,8 +13,11 @@ class PlayerViewModel : ViewModel() {
 
     val playerState: StateFlow<PlayerState> = player.state
 
-    init {
-        player.setQueue(SampleTracks.demoQueue, startIndex = 0)
+    fun setQueue(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
+        player.setQueue(tracks, startIndex)
+        if (autoPlay && tracks.isNotEmpty()) {
+            player.play()
+        }
     }
 
     fun togglePlayPause() = player.togglePlayPause()

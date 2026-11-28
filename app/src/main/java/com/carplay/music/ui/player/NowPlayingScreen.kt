@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.RepeatMode
 import com.carplay.music.ui.theme.CarPlayTextStyles
@@ -56,7 +55,7 @@ private val PlaySize = 72.dp
 
 @Composable
 fun NowPlayingScreen(
-    viewModel: PlayerViewModel = viewModel(),
+    viewModel: PlayerViewModel,
 ) {
     val state by viewModel.playerState.collectAsStateWithLifecycle()
     var showUpNext by remember { mutableStateOf(false) }
