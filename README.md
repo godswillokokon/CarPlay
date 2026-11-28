@@ -13,7 +13,7 @@ Android car music **remote** for low-end head units (`1.0.0`).
 - Session artwork when notification access is granted
 - Background media notification (while playing / on Bluetooth)
 - Optional floating mini player (display-over-apps; off by default)
-- Optional genre dancing cat on Playing (off by default; rests with milk after 10 min of dancing)
+- Optional genre dancing cat on Playing (off by default; milk rest for last ~20s of a track, resumes ~10s into the next)
 - Low-RAM friendly blur gate and artwork downsampling
 
 ## Requirements

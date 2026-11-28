@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,7 +43,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.carplay.music.playback.ArtworkBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -54,13 +52,16 @@ import kotlin.random.Random
 
 /**
  * Foreground-only dancing cat from cover colors.
- * After ~10 minutes of active dancing it rests (milk) for 40s, then resumes.
+ * Rests with milk for the last ~20s of a track, then resumes ~10s into the next song.
  * Rest stops roam + full dance motion — cheaper than dancing on low-end HUs.
  */
 @Composable
 fun GenreDancingCat(
     genre: String?,
     isPlaying: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    trackId: String?,
     palette: CoverPalette,
     artwork: Bitmap?,
     modifier: Modifier = Modifier,
@@ -104,39 +105,24 @@ fun GenreDancingCat(
         }
     }
 
-    var energyPhase by remember { mutableStateOf(CatEnergyPhase.Dancing) }
-    var danceElapsedMs by remember { mutableLongStateOf(0L) }
-
-    // Accumulate dance time only while music is playing in foreground.
-    LaunchedEffect(active, energyPhase) {
+    // Latch end-of-track rest across the next song's intro (cleared once dancing again).
+    var carryRestAcrossTrack by remember { mutableStateOf(false) }
+    LaunchedEffect(trackId, positionMs, durationMs, active) {
         if (!active) return@LaunchedEffect
-        when (energyPhase) {
-            CatEnergyPhase.Dancing -> {
-                val remaining = (CatEnergy.DANCE_BEFORE_REST_MS - danceElapsedMs).coerceAtLeast(0L)
-                val startedAt = android.os.SystemClock.elapsedRealtime()
-                var finishedLeg = false
-                try {
-                    delay(remaining)
-                    finishedLeg = true
-                    danceElapsedMs = 0L
-                    energyPhase = CatEnergyPhase.Resting
-                } finally {
-                    // Pause mid-dance (music stopped / app backgrounded): keep progress.
-                    if (!finishedLeg) {
-                        val spent = android.os.SystemClock.elapsedRealtime() - startedAt
-                        danceElapsedMs = (danceElapsedMs + spent)
-                            .coerceAtMost(CatEnergy.DANCE_BEFORE_REST_MS)
-                    }
-                }
-            }
-            CatEnergyPhase.Resting -> {
-                delay(CatEnergy.REST_WITH_MILK_MS)
-                if (isActive) {
-                    danceElapsedMs = 0L
-                    energyPhase = CatEnergyPhase.Dancing
-                }
-            }
-        }
+        carryRestAcrossTrack = CatEnergy.shouldCarryRest(
+            positionMs = positionMs,
+            durationMs = durationMs,
+            carryRestAcrossTrack = carryRestAcrossTrack,
+        )
+    }
+    val energyPhase = if (!active) {
+        CatEnergyPhase.Dancing
+    } else {
+        CatEnergy.phase(
+            positionMs = positionMs,
+            durationMs = durationMs,
+            carryRestAcrossTrack = carryRestAcrossTrack,
+        )
     }
 
     val dancing = active && energyPhase == CatEnergyPhase.Dancing
@@ -215,8 +201,8 @@ fun GenreDancingCat(
                     accent = colors.accent,
                 )
                 else -> DrawnCat(
-                    fur = colors.fur.copy(alpha = 0.72f),
-                    accent = colors.accent.copy(alpha = 0.75f),
+                    fur = colors.fur,
+                    accent = colors.accent,
                     tailWagDeg = -12f,
                     phase = 0f,
                     pose = CatPose.Idle,
@@ -370,9 +356,17 @@ fun DrawnCat(
         val h = size.height
         val s = minOf(w, h)
         val sit = pose == CatPose.Drinking
+        val dancing = pose == CatPose.Dancing
         val bodyTop = if (sit) s * 0.50f else s * 0.46f
+        val bodyH = if (sit) s * 0.30f else s * 0.34f
+        val bodyLeft = s * 0.28f
+        val bodyW = s * 0.40f
+        val bodyRight = bodyLeft + bodyW
+        val bodyMidY = bodyTop + bodyH * 0.55f
         val headY = if (sit) s * 0.40f else s * 0.36f
         val headX = if (sit) s * 0.42f else s * 0.48f
+        val angle = phase * 2f * PI.toFloat()
+        val bob = if (dancing) sin(angle.toDouble()).toFloat() else 0f
 
         drawOval(
             color = Color.Black.copy(alpha = 0.18f),
@@ -384,25 +378,17 @@ fun DrawnCat(
             drawMilkBowl(s)
         }
 
+        // Tail first — root inside rump; body draws over the join (2D “behind”).
+        // Length ≈ 0.7× body height; thickness ≈ 0.14× body width (reads as limb, not a second torso).
         drawTail(
             fur = fur,
-            origin = Offset(s * 0.72f, if (sit) s * 0.62f else s * 0.58f),
+            origin = Offset(bodyRight - s * 0.05f, bodyTop + bodyH * 0.48f),
             wagDeg = tailWagDeg,
-            length = s * 0.34f,
+            length = bodyH * 0.70f,
+            thickness = bodyW * 0.14f,
         )
 
-        drawRoundRect(
-            color = fur,
-            topLeft = Offset(s * 0.28f, bodyTop),
-            size = Size(s * 0.40f, if (sit) s * 0.30f else s * 0.34f),
-            cornerRadius = CornerRadius(s * 0.18f, s * 0.18f),
-        )
-        drawOval(
-            color = accent.copy(alpha = 0.55f),
-            topLeft = Offset(s * 0.36f, bodyTop + s * 0.10f),
-            size = Size(s * 0.24f, s * 0.16f),
-        )
-
+        // Hind legs (behind / under body).
         drawRoundRect(
             color = fur,
             topLeft = Offset(s * 0.30f, s * 0.72f),
@@ -415,21 +401,47 @@ fun DrawnCat(
             size = Size(s * 0.12f, s * 0.14f),
             cornerRadius = CornerRadius(s * 0.06f, s * 0.06f),
         )
-
-        val pawLift = if (pose == CatPose.Dancing) {
-            sin((phase * 2f * PI).toDouble()).toFloat() * s * 0.012f
-        } else {
-            0f
-        }
+        val hindLift = if (dancing) bob * s * 0.012f else 0f
         drawOval(
             color = fur,
-            topLeft = Offset(s * 0.32f, s * 0.70f - pawLift),
+            topLeft = Offset(s * 0.32f, s * 0.70f - hindLift),
             size = Size(s * 0.11f, s * 0.08f),
         )
         drawOval(
             color = fur,
-            topLeft = Offset(s * 0.52f, s * 0.70f + pawLift),
+            topLeft = Offset(s * 0.52f, s * 0.70f + hindLift),
             size = Size(s * 0.11f, s * 0.08f),
+        )
+
+        // Body covers the tail root so the join reads as behind the cat.
+        drawRoundRect(
+            color = fur,
+            topLeft = Offset(bodyLeft, bodyTop),
+            size = Size(bodyW, bodyH),
+            cornerRadius = CornerRadius(s * 0.18f, s * 0.18f),
+        )
+        // Soft hip/rump so the covered tail base feels attached.
+        drawOval(
+            color = fur,
+            topLeft = Offset(bodyRight - s * 0.16f, bodyTop + bodyH * 0.28f),
+            size = Size(s * 0.16f, s * 0.18f),
+        )
+        drawOval(
+            color = accent.copy(alpha = 0.55f),
+            topLeft = Offset(s * 0.36f, bodyTop + s * 0.10f),
+            size = Size(s * 0.24f, s * 0.16f),
+        )
+
+        // Front arms + hands (in front of the torso).
+        drawArms(
+            fur = fur,
+            accent = accent,
+            s = s,
+            bodyLeft = bodyLeft,
+            bodyRight = bodyRight,
+            shoulderY = bodyMidY - s * 0.04f,
+            pose = pose,
+            phase = phase,
         )
 
         val headCenter = Offset(headX, headY)
@@ -581,36 +593,127 @@ private fun DrawScope.drawEar(
     drawPath(innerPath, inner)
 }
 
+/**
+ * Side-view 2D tail: single mild arc, stroke thickness matched to the body,
+ * root tucked under the rump (draw order), tip capped so it doesn’t balloon.
+ */
 private fun DrawScope.drawTail(
     fur: Color,
     origin: Offset,
     wagDeg: Float,
     length: Float,
+    thickness: Float,
 ) {
     rotate(degrees = wagDeg, pivot = origin) {
+        val tip = Offset(
+            origin.x + length * 0.92f,
+            origin.y - length * 0.08f,
+        )
         val path = Path().apply {
             moveTo(origin.x, origin.y)
             cubicTo(
-                origin.x + length * 0.25f,
-                origin.y - length * 0.35f,
-                origin.x + length * 0.55f,
-                origin.y - length * 0.55f,
-                origin.x + length * 0.85f,
-                origin.y - length * 0.15f,
+                origin.x + length * 0.32f,
+                origin.y - length * 0.16f,
+                origin.x + length * 0.62f,
+                origin.y - length * 0.24f,
+                tip.x,
+                tip.y,
             )
         }
         drawPath(
             path = path,
             color = fur,
-            style = Stroke(width = length * 0.22f, cap = StrokeCap.Round),
+            style = Stroke(width = thickness, cap = StrokeCap.Round),
         )
-        val tip = Offset(
-            origin.x + length * 0.85f,
-            origin.y - length * 0.15f,
-        )
-        drawCircle(color = fur, radius = length * 0.12f, center = tip)
+        // Tip ≈ half stroke so it blends with Round cap instead of a chubby ball.
+        drawCircle(color = fur, radius = thickness * 0.52f, center = tip)
     }
 }
+
+private fun DrawScope.drawArms(
+    fur: Color,
+    accent: Color,
+    s: Float,
+    bodyLeft: Float,
+    bodyRight: Float,
+    shoulderY: Float,
+    pose: CatPose,
+    phase: Float,
+) {
+    val angle = phase * 2f * PI.toFloat()
+    val wave = sin(angle.toDouble()).toFloat()
+    val (leftLift, rightLift, leftOut, rightOut) = when (pose) {
+        CatPose.Dancing -> Quadruple(
+            wave * s * 0.04f,
+            -wave * s * 0.04f,
+            s * 0.02f + wave * s * 0.01f,
+            s * 0.02f - wave * s * 0.01f,
+        )
+        CatPose.Drinking -> Quadruple(
+            s * 0.02f,
+            s * 0.055f,
+            -s * 0.01f,
+            -s * 0.04f,
+        )
+        CatPose.Idle -> Quadruple(0f, 0f, s * 0.01f, s * 0.01f)
+    }
+
+    // Left arm (viewer left).
+    val leftShoulder = Offset(bodyLeft + s * 0.02f, shoulderY)
+    val leftHand = Offset(
+        bodyLeft - s * 0.02f - leftOut,
+        shoulderY + s * 0.14f + leftLift,
+    )
+    drawArmLimb(fur = fur, accent = accent, shoulder = leftShoulder, hand = leftHand, s = s)
+
+    // Right arm.
+    val rightShoulder = Offset(bodyRight - s * 0.02f, shoulderY)
+    val rightHand = Offset(
+        bodyRight + s * 0.02f + rightOut,
+        shoulderY + s * 0.14f + rightLift,
+    )
+    drawArmLimb(fur = fur, accent = accent, shoulder = rightShoulder, hand = rightHand, s = s)
+}
+
+private fun DrawScope.drawArmLimb(
+    fur: Color,
+    accent: Color,
+    shoulder: Offset,
+    hand: Offset,
+    s: Float,
+) {
+    val mid = Offset(
+        (shoulder.x + hand.x) * 0.5f,
+        (shoulder.y + hand.y) * 0.5f + s * 0.01f,
+    )
+    val arm = Path().apply {
+        moveTo(shoulder.x - s * 0.025f, shoulder.y)
+        quadraticTo(mid.x - s * 0.03f, mid.y, hand.x - s * 0.02f, hand.y)
+        lineTo(hand.x + s * 0.02f, hand.y)
+        quadraticTo(mid.x + s * 0.03f, mid.y, shoulder.x + s * 0.025f, shoulder.y)
+        close()
+    }
+    drawPath(arm, fur)
+    // Hand / front paw.
+    drawOval(
+        color = fur,
+        topLeft = Offset(hand.x - s * 0.045f, hand.y - s * 0.02f),
+        size = Size(s * 0.09f, s * 0.07f),
+    )
+    drawOval(
+        color = accent.copy(alpha = 0.45f),
+        topLeft = Offset(hand.x - s * 0.028f, hand.y - s * 0.005f),
+        size = Size(s * 0.055f, s * 0.035f),
+    )
+}
+
+/** Tiny local tuple so arm pose math stays readable without an extra file. */
+private data class Quadruple(
+    val a: Float,
+    val b: Float,
+    val c: Float,
+    val d: Float,
+)
 
 /** Tiny cat mark for the Playing toggle. */
 @Composable

@@ -198,6 +198,9 @@ fun NowPlayingContent(
                 GenreDancingCat(
                     genre = track?.genre,
                     isPlaying = state.isPlaying,
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
+                    trackId = track?.id,
                     palette = palette,
                     artwork = artwork,
                     modifier = Modifier.fillMaxSize(),
