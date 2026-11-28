@@ -46,16 +46,9 @@ obj/
 # Google Services (if added later)
 google-services.json
 
-# Apple Music / MusicKit
-vendor/musickit/*.aar
-*.p8
-**/MusicKitKey.p8
-
 # Secrets / tokens
 .env
 .env.*
-*.jwt
-developer_token.txt
 
 # Kotlin
 .kotlin/

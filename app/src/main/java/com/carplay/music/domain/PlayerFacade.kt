@@ -3,7 +3,7 @@ package com.carplay.music.domain
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * UI-facing playback contract. MusicKit and local backends implement this later.
+ * UI-facing playback contract. FakePlayer and Bluetooth remote backends implement this.
  */
 interface PlayerFacade {
     val state: StateFlow<PlayerState>

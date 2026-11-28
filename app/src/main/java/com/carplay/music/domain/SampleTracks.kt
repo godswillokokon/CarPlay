@@ -1,11 +1,5 @@
 package com.carplay.music.domain
 
-data class FakePlaylist(
-    val id: String,
-    val name: String,
-    val tracks: List<Track>,
-)
-
 /** Fake catalog with varied genres for later dancing-cat mapping. */
 object SampleTracks {
     val demoQueue: List<Track> = listOf(
@@ -77,21 +71,24 @@ object SampleTracks {
         ),
     )
 
-    val playlists: List<FakePlaylist> = listOf(
-        FakePlaylist(
+    val playlists: List<Playlist> = listOf(
+        Playlist(
             id = "pl-demo",
             name = "All Demo Tracks",
             tracks = demoQueue,
+            trackCount = demoQueue.size,
         ),
-        FakePlaylist(
+        Playlist(
             id = "pl-night",
             name = "Night Drive",
             tracks = nightDrive,
+            trackCount = nightDrive.size,
         ),
-        FakePlaylist(
+        Playlist(
             id = "pl-focus",
             name = "Focus Beats",
             tracks = focusBeats,
+            trackCount = focusBeats.size,
         ),
     )
 }

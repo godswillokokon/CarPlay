@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
- * In-memory player for UI development without MusicKit.
+ * In-memory player for UI development without a Bluetooth phone session.
  * Advances position at ~5 Hz while playing.
  */
 class FakePlayer(

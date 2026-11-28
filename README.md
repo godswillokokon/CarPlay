@@ -2,10 +2,12 @@
 
 Lightweight Android car music player for low-end head units.
 
-**Stack:** Kotlin, Jetpack Compose, Apple Music (MusicKit)
+**Stack:** Kotlin, Jetpack Compose, Bluetooth (phone → car)
 
-**Features (planned):** Now Playing with cover art and seek controls, Up Next queue, background playback with media notification, translucent floating mini player, optional genre dancing cat (off by default).
+**How it works:** Play music on your **phone** (Apple Music, Spotify, etc.). Audio reaches the car over **Bluetooth A2DP**. This app is a head-unit Now Playing / remote-control UI — it does **not** require an Apple Developer account or MusicKit.
 
-## Apple Music setup
+**Features (planned):** Now Playing with cover art and seek when available, Bluetooth connection status, background media notification, translucent floating mini player, optional genre dancing cat (off by default).
 
-The UI runs on **FakePlayer** until MusicKit is configured. See **[docs/SETUP_APPLE_MUSIC.md](docs/SETUP_APPLE_MUSIC.md)** for developer tokens, AAR install under `vendor/musickit/`, and device requirements.
+## Setup
+
+Demo playlists run on **FakePlayer** (no phone needed). For phone control over Bluetooth, see **[docs/SETUP_BLUETOOTH.md](docs/SETUP_BLUETOOTH.md)**.

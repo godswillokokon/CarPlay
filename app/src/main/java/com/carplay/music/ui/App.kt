@@ -1,8 +1,6 @@
 package com.carplay.music.ui
 
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -28,11 +26,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.carplay.music.data.auth.AuthLaunchResult
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
-import com.carplay.music.ui.auth.AuthViewModel
 import com.carplay.music.ui.library.LibraryScreen
+import com.carplay.music.ui.library.LibraryViewModel
 import com.carplay.music.ui.navigation.AppRoutes
 import com.carplay.music.ui.player.NowPlayingContent
 import com.carplay.music.ui.player.NowPlayingScreen
@@ -55,29 +52,14 @@ private val topLevelDestinations = listOf(
 @Composable
 fun App(
     playerViewModel: PlayerViewModel = viewModel(),
-    authViewModel: AuthViewModel = viewModel(),
+    libraryViewModel: LibraryViewModel = viewModel(),
 ) {
     CarPlayTheme {
         val context = LocalContext.current
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
-        val authStatus by authViewModel.status.collectAsStateWithLifecycle()
-
-        val signInLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.StartActivityForResult(),
-        ) { result ->
-            authViewModel.onSignInResult(result.data)
-        }
-
-        fun startAppleSignIn() {
-            when (val launch = authViewModel.beginSignIn()) {
-                is AuthLaunchResult.Launch -> signInLauncher.launch(launch.intent)
-                is AuthLaunchResult.Failed -> {
-                    Toast.makeText(context, launch.message, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+        val libraryState by libraryViewModel.uiState.collectAsStateWithLifecycle()
 
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -124,29 +106,34 @@ fun App(
             ) {
                 composable(AppRoutes.Library) {
                     LibraryScreen(
-                        authStatus = authStatus,
+                        uiState = libraryState,
                         onPlaylistClick = { playlist ->
-                            playerViewModel.setQueue(playlist.tracks, startIndex = 0, autoPlay = true)
-                            navController.navigate(AppRoutes.NowPlaying) {
-                                launchSingleTop = true
-                            }
+                            libraryViewModel.openPlaylist(
+                                playlist = playlist,
+                                onReady = { tracks ->
+                                    playerViewModel.setQueue(tracks, startIndex = 0, autoPlay = true)
+                                    navController.navigate(AppRoutes.NowPlaying) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onError = { message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                },
+                            )
                         },
                         onOpenSettings = {
                             navController.navigate(AppRoutes.Settings) {
                                 launchSingleTop = true
                             }
                         },
+                        onRefresh = { libraryViewModel.refresh() },
                     )
                 }
                 composable(AppRoutes.NowPlaying) {
                     NowPlayingScreen(viewModel = playerViewModel)
                 }
                 composable(AppRoutes.Settings) {
-                    SettingsScreen(
-                        authStatus = authStatus,
-                        onConnectClick = { startAppleSignIn() },
-                        onSignOutClick = { authViewModel.signOut() },
-                    )
+                    SettingsScreen()
                 }
             }
         }

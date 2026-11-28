@@ -15,27 +15,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.carplay.music.data.auth.AuthStatus
-import com.carplay.music.domain.FakePlaylist
-import com.carplay.music.domain.SampleTracks
+import com.carplay.music.domain.Playlist
 import com.carplay.music.ui.theme.CarPlayTextStyles
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
-    authStatus: AuthStatus,
-    onPlaylistClick: (FakePlaylist) -> Unit,
+    uiState: LibraryUiState,
+    onPlaylistClick: (Playlist) -> Unit,
     onOpenSettings: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    playlists: List<FakePlaylist> = SampleTracks.playlists,
 ) {
     Column(
         modifier = modifier
@@ -50,50 +52,65 @@ fun LibraryScreen(
             modifier = Modifier.padding(bottom = 12.dp),
         )
 
-        AuthBanner(
-            authStatus = authStatus,
+        BluetoothBanner(
             onOpenSettings = onOpenSettings,
             modifier = Modifier.padding(bottom = 12.dp),
         )
 
         Text(
-            text = when (authStatus) {
-                AuthStatus.Connected -> "Demo playlists (Apple Music library wiring is next)"
-                else -> "Fake playlists — tap to play"
-            },
+            text = "Demo playlists — tap to play",
             style = CarPlayTextStyles.artist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
         )
 
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(playlists, key = { it.id }) { playlist ->
-                PlaylistRow(
-                    playlist = playlist,
-                    onClick = { onPlaylistClick(playlist) },
-                )
+            when {
+                uiState.isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(uiState.playlists, key = { it.id }) { playlist ->
+                            PlaylistRow(
+                                playlist = playlist,
+                                enabled = !uiState.isOpeningPlaylist,
+                                onClick = { onPlaylistClick(playlist) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (uiState.isOpeningPlaylist) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.35f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AuthBanner(
-    authStatus: AuthStatus,
+private fun BluetoothBanner(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (title, showAction) = when (authStatus) {
-        AuthStatus.Connected -> "Apple Music connected" to false
-        AuthStatus.NotConfigured -> "Apple Music setup required" to true
-        AuthStatus.LoggedOut -> "Connect Apple Music in Settings" to true
-        is AuthStatus.Error -> authStatus.message to true
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -104,28 +121,23 @@ private fun AuthBanner(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = title,
+            text = "Phone music over Bluetooth — pair in system settings, then play on your phone",
             style = CarPlayTextStyles.time,
-            color = when (authStatus) {
-                AuthStatus.Connected -> MaterialTheme.colorScheme.primary
-                is AuthStatus.Error -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        if (showAction) {
-            TextButton(onClick = onOpenSettings) {
-                Text("Settings")
-            }
+        TextButton(onClick = onOpenSettings) {
+            Text("Settings")
         }
     }
 }
 
 @Composable
 private fun PlaylistRow(
-    playlist: FakePlaylist,
+    playlist: Playlist,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -134,7 +146,7 @@ private fun PlaylistRow(
             .heightIn(min = 72.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -160,8 +172,9 @@ private fun PlaylistRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val count = playlist.trackCount ?: playlist.tracks.size
             Text(
-                text = "${playlist.tracks.size} songs",
+                text = "$count songs",
                 style = CarPlayTextStyles.time,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
