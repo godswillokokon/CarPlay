@@ -31,8 +31,8 @@ class PlayerController private constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val fakePlayer = FakePlayer(scope).also { player ->
+        // Seed UI with a demo queue, but do not auto-play in production.
         player.setQueue(SampleTracks.demoQueue, startIndex = 0)
-        player.play()
     }
 
     private val bluetoothPlayer = BluetoothRemotePlayerFactory
@@ -78,12 +78,13 @@ class PlayerController private constructor(
                 }
             }
         }
+        // Foreground service only while useful: playing demo, or Bluetooth session present.
         scope.launch {
             playerState
-                .map { it.currentTrack != null }
+                .map { state -> shouldRunForegroundService(state) }
                 .distinctUntilChanged()
-                .collect { hasTrack ->
-                    if (hasTrack) {
+                .collect { runService ->
+                    if (runService) {
                         PlaybackForegroundService.start(app)
                     } else {
                         PlaybackForegroundService.stop(app)
@@ -129,6 +130,11 @@ class PlayerController private constructor(
             return instance ?: synchronized(this) {
                 instance ?: PlayerController(app).also { instance = it }
             }
+        }
+
+        internal fun shouldRunForegroundService(state: PlayerState): Boolean {
+            if (state.currentTrack == null) return false
+            return state.isPlaying || state.isBluetooth
         }
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Prefer DataStore/SharedPreferences prefs only; exclude nothing sensitive today. -->
+    <include domain="sharedpref" path="." />
+</full-backup-content>

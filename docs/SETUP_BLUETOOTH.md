@@ -55,7 +55,7 @@ Use **Open system Bluetooth** in Settings to pair. **Refresh status** after conn
 
 ## Emulator
 
-The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Open **Playing** to exercise the frosted Now Playing UI with the seeded demo queue.
+The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Open **Playing** — a demo queue is seeded **paused**; tap play to exercise the UI without a phone.
 
 ## Troubleshooting
 
