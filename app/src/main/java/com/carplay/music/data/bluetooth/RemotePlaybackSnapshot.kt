@@ -1,5 +1,6 @@
 package com.carplay.music.data.bluetooth
 
+import android.graphics.Bitmap
 import com.carplay.music.domain.Track
 
 /**
@@ -14,6 +15,7 @@ data class RemotePlaybackSnapshot(
     val isPlaying: Boolean = false,
     val canSeek: Boolean = false,
     val sessionActive: Boolean = false,
+    val artwork: Bitmap? = null,
 )
 
 fun RemotePlaybackSnapshot.toTrack(fallbackTitle: String = "Bluetooth audio"): Track {

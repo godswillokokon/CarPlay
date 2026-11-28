@@ -55,8 +55,10 @@ private val ContentMaxWidth = 920.dp
 @Composable
 fun SettingsScreen(
     bluetoothState: BluetoothConnectionState,
+    notificationAccessGranted: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
+    onOpenNotificationAccess: () -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,8 +91,10 @@ fun SettingsScreen(
                     ) {
                         ConnectionPanel(
                             bluetoothState = bluetoothState,
+                            notificationAccessGranted = notificationAccessGranted,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
+                            onOpenNotificationAccess = onOpenNotificationAccess,
                             onRefresh = onRefresh,
                             modifier = Modifier
                                 .weight(1f)
@@ -114,8 +118,10 @@ fun SettingsScreen(
                     ) {
                         ConnectionPanel(
                             bluetoothState = bluetoothState,
+                            notificationAccessGranted = notificationAccessGranted,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
+                            onOpenNotificationAccess = onOpenNotificationAccess,
                             onRefresh = onRefresh,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -161,8 +167,10 @@ private fun SettingsHeader(onBack: () -> Unit) {
 @Composable
 private fun ConnectionPanel(
     bluetoothState: BluetoothConnectionState,
+    notificationAccessGranted: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
+    onOpenNotificationAccess: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -246,6 +254,27 @@ private fun ConnectionPanel(
                 Text("Refresh")
             }
         }
+
+        SoftPrimaryButton(
+            label = if (notificationAccessGranted) {
+                "Media access on"
+            } else {
+                "Allow media access"
+            },
+            onClick = onOpenNotificationAccess,
+            modifier = Modifier.fillMaxWidth(),
+            emphasized = !notificationAccessGranted,
+        )
+
+        Text(
+            text = if (notificationAccessGranted) {
+                "Notification access is on — title, artist, and artwork can appear on Playing."
+            } else {
+                "Enable notification access so Playing can show the phone’s Now Playing title and cover. Transport still works without it."
+            },
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         HelpCopy()
     }
@@ -334,13 +363,18 @@ private fun SoftPrimaryButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    emphasized: Boolean = true,
 ) {
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 56.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White.copy(alpha = 0.14f),
+            containerColor = if (emphasized) {
+                Color.White.copy(alpha = 0.14f)
+            } else {
+                Color.White.copy(alpha = 0.08f)
+            },
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),

@@ -107,6 +107,9 @@ class BluetoothRemotePlayer(
             repeatMode = RepeatMode.Off,
             seekEnabled = snapshot.canSeek,
             upNextAvailable = false,
+            isBluetooth = true,
+            sessionActive = snapshot.sessionActive,
+            artwork = snapshot.artwork,
         )
     }
 }

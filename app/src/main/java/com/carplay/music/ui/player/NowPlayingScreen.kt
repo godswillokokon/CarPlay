@@ -1,5 +1,7 @@
 package com.carplay.music.ui.player
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +88,7 @@ fun NowPlayingContent(
     modifier: Modifier = Modifier,
 ) {
     val track = state.currentTrack
+    val artwork = state.artwork
     val palette = remember(track?.id, track?.title) { coverPaletteFor(track) }
 
     Box(
@@ -91,7 +96,7 @@ fun NowPlayingContent(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        AmbientCoverBackground(palette = palette)
+        AmbientCoverBackground(palette = palette, artwork = artwork)
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val metrics = remember(maxWidth, maxHeight) {
@@ -125,6 +130,7 @@ fun NowPlayingContent(
                     state = state,
                     track = track,
                     palette = palette,
+                    artwork = artwork,
                     metrics = metrics,
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipPrevious = onSkipPrevious,
@@ -136,6 +142,7 @@ fun NowPlayingContent(
                     state = state,
                     track = track,
                     palette = palette,
+                    artwork = artwork,
                     metrics = metrics,
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipPrevious = onSkipPrevious,
@@ -152,6 +159,7 @@ private fun LandscapeNowPlaying(
     state: PlayerState,
     track: Track?,
     palette: CoverPalette,
+    artwork: Bitmap?,
     metrics: NowPlayingMetrics,
     onTogglePlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
@@ -179,6 +187,7 @@ private fun LandscapeNowPlaying(
             CoverArt(
                 track = track,
                 palette = palette,
+                artwork = artwork,
                 metrics = metrics,
                 modifier = Modifier
                     .size(metrics.coverSize)
@@ -209,6 +218,7 @@ private fun PortraitNowPlaying(
     state: PlayerState,
     track: Track?,
     palette: CoverPalette,
+    artwork: Bitmap?,
     metrics: NowPlayingMetrics,
     onTogglePlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
@@ -230,6 +240,7 @@ private fun PortraitNowPlaying(
         CoverArt(
             track = track,
             palette = palette,
+            artwork = artwork,
             metrics = metrics,
             modifier = Modifier
                 .size(metrics.coverSize)
@@ -254,14 +265,29 @@ private fun PortraitNowPlaying(
 }
 
 @Composable
-private fun AmbientCoverBackground(palette: CoverPalette) {
+private fun AmbientCoverBackground(
+    palette: CoverPalette,
+    artwork: Bitmap?,
+) {
+    val image = remember(artwork) { artwork?.takeUnless { it.isRecycled }?.asImageBitmap() }
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(88.dp)
-                .background(palette.ambientBrush),
-        )
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(88.dp),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(88.dp)
+                    .background(palette.ambientBrush),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -279,32 +305,43 @@ private fun AmbientCoverBackground(palette: CoverPalette) {
 private fun CoverArt(
     track: Track?,
     palette: CoverPalette,
+    artwork: Bitmap?,
     metrics: NowPlayingMetrics,
     modifier: Modifier = Modifier,
 ) {
+    val image = remember(artwork) { artwork?.takeUnless { it.isRecycled }?.asImageBitmap() }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(metrics.coverRadius))
             .background(palette.coverBrush),
         contentAlignment = Alignment.Center,
     ) {
-        val title = track?.title.orEmpty()
-        if (title.isNotEmpty()) {
-            Text(
-                text = title.take(1).uppercase(),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = metrics.titleSize,
-                    lineHeight = metrics.titleLineHeight,
-                ),
-                color = Color.White.copy(alpha = 0.92f),
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = track?.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Icon(
-                imageVector = Icons.Filled.MusicNote,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(metrics.playIcon),
-            )
+            val title = track?.title.orEmpty()
+            if (title.isNotEmpty()) {
+                Text(
+                    text = title.take(1).uppercase(),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = metrics.titleSize,
+                        lineHeight = metrics.titleLineHeight,
+                    ),
+                    color = Color.White.copy(alpha = 0.92f),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.MusicNote,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.size(metrics.playIcon),
+                )
+            }
         }
     }
 }

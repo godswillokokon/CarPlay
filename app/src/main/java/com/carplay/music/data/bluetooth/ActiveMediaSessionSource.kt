@@ -154,6 +154,9 @@ class ActiveMediaSessionSource(
             ?: 0L
         val position = estimatePositionMs(playback)
 
+        val artwork = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+
         _snapshot.value = RemotePlaybackSnapshot(
             title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
             artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
@@ -164,6 +167,7 @@ class ActiveMediaSessionSource(
             isPlaying = isPlaying,
             canSeek = canSeek,
             sessionActive = true,
+            artwork = artwork,
         )
 
         if (isPlaying) {

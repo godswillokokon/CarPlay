@@ -46,6 +46,8 @@ class BluetoothRemotePlayerTest {
         assertTrue(state.seekEnabled)
         assertFalse(state.upNextAvailable)
         assertTrue(state.upNext.isEmpty())
+        assertTrue(state.isBluetooth)
+        assertTrue(state.sessionActive)
 
         player.release()
     }

@@ -29,7 +29,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 
 - `BLUETOOTH` / `BLUETOOTH_ADMIN` (API ≤ 30) and `BLUETOOTH_CONNECT` (API 31+) — list paired devices and connection status
 - On Android 12+, grant **Nearby devices** / Bluetooth when the app asks (Settings → Allow Bluetooth)
-- **Notification access** (system setting) — lets the app read Now Playing title/artist from the phone’s media session. Transport keys still work without it.
+- **Notification access** (Settings → Allow media access) — lets the app read Now Playing title/artist/artwork from the phone’s media session. Transport keys still work without it.
 
 ## Remote player (library)
 
@@ -61,4 +61,5 @@ The emulator typically has **no** real phone A2DP link. Expect “no paired phon
 | No sound in car | Confirm phone Bluetooth **Media** is on; restart music app; re-pair |
 | Shows paired but not connected | Reconnect media audio on the phone; pull app to foreground and Refresh |
 | Controls do nothing | Music focused on phone? Some OEMs block AVRCP; try another music app |
-| No title / artwork | Enable notification access for this app;
+| No title / artwork | Settings → Allow media access 
+| Still shows demo track | Phone media audio not connected — pair/connect, then Refresh |

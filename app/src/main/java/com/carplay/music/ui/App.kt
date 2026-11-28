@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.carplay.music.data.bluetooth.NotificationAccess
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
 import com.carplay.music.ui.bluetooth.BluetoothViewModel
@@ -42,11 +46,15 @@ fun App(
         val lifecycleOwner = LocalLifecycleOwner.current
         val navController = rememberNavController()
         val bluetoothState by bluetoothViewModel.state.collectAsStateWithLifecycle()
+        var notificationAccessGranted by remember {
+            mutableStateOf(NotificationAccess.isGranted(context))
+        }
 
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
         ) {
             bluetoothViewModel.refresh()
+            playerViewModel.refreshConnection()
         }
 
         fun requestBluetoothPermission() {
@@ -54,6 +62,7 @@ fun App(
                 permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
             } else {
                 bluetoothViewModel.refresh()
+                playerViewModel.refreshConnection()
             }
         }
 
@@ -67,10 +76,20 @@ fun App(
             }
         }
 
+        fun openNotificationAccess() {
+            runCatching {
+                context.startActivity(NotificationAccess.settingsIntent())
+            }.onFailure {
+                Toast.makeText(context, "Could not open notification access", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     bluetoothViewModel.refresh()
+                    playerViewModel.refreshConnection()
+                    notificationAccessGranted = NotificationAccess.isGranted(context)
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -95,9 +114,15 @@ fun App(
             composable(AppRoutes.Settings) {
                 SettingsScreen(
                     bluetoothState = bluetoothState,
+                    notificationAccessGranted = notificationAccessGranted,
                     onRequestPermission = { requestBluetoothPermission() },
                     onOpenSystemBluetooth = { openSystemBluetooth() },
-                    onRefresh = { bluetoothViewModel.refresh() },
+                    onOpenNotificationAccess = { openNotificationAccess() },
+                    onRefresh = {
+                        bluetoothViewModel.refresh()
+                        playerViewModel.refreshConnection()
+                        notificationAccessGranted = NotificationAccess.isGranted(context)
+                    },
                     onBack = { navController.popBackStack() },
                 )
             }

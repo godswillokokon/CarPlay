@@ -1,5 +1,7 @@
 package com.carplay.music.domain
 
+import android.graphics.Bitmap
+
 enum class RepeatMode {
     Off,
     All,
@@ -27,6 +29,12 @@ data class PlayerState(
     val seekEnabled: Boolean = true,
     /** False for Bluetooth AVRCP — phone queue is not exposed. */
     val upNextAvailable: Boolean = true,
+    /** True when this state comes from the Bluetooth remote player. */
+    val isBluetooth: Boolean = false,
+    /** True when an active media session is feeding metadata. */
+    val sessionActive: Boolean = false,
+    /** Album art from the phone session when available. */
+    val artwork: Bitmap? = null,
 ) {
     val currentTrack: Track?
         get() = queue.getOrNull(currentIndex)
