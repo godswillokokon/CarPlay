@@ -39,42 +39,43 @@ fun nowPlayingMetrics(maxWidth: Dp, maxHeight: Dp): NowPlayingMetrics {
     val ultrawide = landscape && maxWidth / maxHeight > 2.15f
 
     val topBar = when {
-        short -> 44.dp
-        else -> 56.dp
+        short -> 32.dp
+        else -> 36.dp
     }
-    // Room for large hit targets; visible icon glyphs stay smaller.
+    // Keep controls usable, but leave most of the frame for art.
     val controlsBlock = when {
-        short -> 120.dp
-        else -> 140.dp
+        short -> 100.dp
+        else -> 112.dp
     }
     val insetH = when {
-        compactWidth -> 12.dp
-        maxWidth < 1000.dp -> 20.dp
-        else -> 28.dp
+        compactWidth -> 8.dp
+        maxWidth < 1000.dp -> 12.dp
+        else -> 16.dp
     }
-    val insetBottom = if (short) 8.dp else 12.dp
-    val contentGap = if (short) 8.dp else 12.dp
+    val insetBottom = if (short) 4.dp else 8.dp
+    val contentGap = if (short) 4.dp else 8.dp
     val rowGap = when {
-        compactWidth -> 16.dp
-        ultrawide -> 36.dp
-        else -> 28.dp
+        compactWidth -> 12.dp
+        ultrawide -> 24.dp
+        else -> 18.dp
     }
 
     val heightBudget = (maxHeight - topBar - controlsBlock - insetBottom - contentGap)
-        .coerceAtLeast(96.dp)
+        .coerceAtLeast(140.dp)
     val widthFraction = when {
-        !landscape -> 0.78f
-        ultrawide -> 0.30f
-        compactWidth -> 0.38f
-        else -> 0.40f
+        !landscape -> 0.92f
+        ultrawide -> 0.46f
+        compactWidth -> 0.58f
+        else -> 0.62f
     }
     val widthBudget = maxWidth * widthFraction
     val coverCap = when {
-        short -> 220.dp
-        ultrawide -> 320.dp
-        else -> 360.dp
+        short -> 340.dp
+        ultrawide -> 560.dp
+        else -> 640.dp
     }
-    val coverFloor = if (short) 96.dp else 120.dp
+    val coverFloor = if (short) 140.dp else 200.dp
+    // Prefer the larger budget so art dominates; still clamp to the smaller side so it fits.
     val coverSize = min(heightBudget, widthBudget).coerceIn(coverFloor, coverCap)
 
     return NowPlayingMetrics(
