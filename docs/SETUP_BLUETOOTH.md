@@ -25,20 +25,32 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 | Queue / Up Next | Usually **not** available over Bluetooth |
 | Demo playlists | Work offline via FakePlayer when no Bluetooth session is active |
 
-## Permissions (coming in Step 12+)
+## Permissions
 
-- `BLUETOOTH` / `BLUETOOTH_CONNECT` — see paired / connected device
-- Notification listener / media control — read Now Playing metadata when the system exposes it
+- `BLUETOOTH` / `BLUETOOTH_ADMIN` (API ≤ 30) and `BLUETOOTH_CONNECT` (API 31+) — list paired devices and connection status
+- On Android 12+, grant **Nearby devices** / Bluetooth when the app asks (Settings → Allow Bluetooth)
+- Notification listener / media control — later step, for Now Playing metadata
+
+## In-app status
+
+Library and Settings show:
+
+- Bluetooth off / permission needed / unsupported
+- Paired devices
+- Best-effort **Connected** when ACL or A2DP reports a link (OEM-dependent on head units)
+
+Use **Open system Bluetooth** in Settings to pair. **Refresh status** after connecting.
 
 ## Emulator
 
-The emulator typically has **no** real phone A2DP link. Use **demo playlists** on the Library tab to exercise Now Playing UI without hardware.
+The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Use **demo playlists** on the Library tab to exercise Now Playing UI without hardware.
 
 ## Troubleshooting
 
 | Symptom | What to try |
 |---------|-------------|
+| Permission banner | Settings → Allow Bluetooth, then Refresh status |
 | No sound in car | Confirm phone Bluetooth **Media** is on; restart music app; re-pair |
-| Controls do nothing | Ensure music is playing (or focused) on the phone; some OEMs block AVRCP |
-| No title / artwork | Common on cheap head units — transport may still work |
-| App shows demo only | Expected until Bluetooth connection UI and remote player are wired |
+| Shows paired but not connected | Reconnect media audio on the phone; pull app to foreground and Refresh |
+| Controls do nothing | Expected until the Bluetooth remote player step |
+| No title / artwork | Later step; common limit on cheap head units |

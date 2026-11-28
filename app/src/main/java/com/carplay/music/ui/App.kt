@@ -1,6 +1,12 @@
 package com.carplay.music.ui
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -14,11 +20,15 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,6 +38,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
+import com.carplay.music.ui.bluetooth.BluetoothViewModel
 import com.carplay.music.ui.library.LibraryScreen
 import com.carplay.music.ui.library.LibraryViewModel
 import com.carplay.music.ui.navigation.AppRoutes
@@ -53,13 +64,50 @@ private val topLevelDestinations = listOf(
 fun App(
     playerViewModel: PlayerViewModel = viewModel(),
     libraryViewModel: LibraryViewModel = viewModel(),
+    bluetoothViewModel: BluetoothViewModel = viewModel(),
 ) {
     CarPlayTheme {
         val context = LocalContext.current
+        val lifecycleOwner = LocalLifecycleOwner.current
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
         val libraryState by libraryViewModel.uiState.collectAsStateWithLifecycle()
+        val bluetoothState by bluetoothViewModel.state.collectAsStateWithLifecycle()
+
+        val permissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) {
+            bluetoothViewModel.refresh()
+        }
+
+        fun requestBluetoothPermission() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                bluetoothViewModel.refresh()
+            }
+        }
+
+        fun openSystemBluetooth() {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.onFailure {
+                Toast.makeText(context, "Could not open Bluetooth settings", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    bluetoothViewModel.refresh()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
 
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -107,6 +155,7 @@ fun App(
                 composable(AppRoutes.Library) {
                     LibraryScreen(
                         uiState = libraryState,
+                        bluetoothState = bluetoothState,
                         onPlaylistClick = { playlist ->
                             libraryViewModel.openPlaylist(
                                 playlist = playlist,
@@ -133,7 +182,12 @@ fun App(
                     NowPlayingScreen(viewModel = playerViewModel)
                 }
                 composable(AppRoutes.Settings) {
-                    SettingsScreen()
+                    SettingsScreen(
+                        bluetoothState = bluetoothState,
+                        onRequestPermission = { requestBluetoothPermission() },
+                        onOpenSystemBluetooth = { openSystemBluetooth() },
+                        onRefresh = { bluetoothViewModel.refresh() },
+                    )
                 }
             }
         }

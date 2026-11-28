@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.carplay.music.data.bluetooth.BluetoothConnectionState
+import com.carplay.music.data.bluetooth.bannerMessage
+import com.carplay.music.data.bluetooth.isMediaConnected
 import com.carplay.music.domain.Playlist
 import com.carplay.music.ui.theme.CarPlayTextStyles
 
@@ -34,6 +37,7 @@ import com.carplay.music.ui.theme.CarPlayTextStyles
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
+    bluetoothState: BluetoothConnectionState,
     onPlaylistClick: (Playlist) -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
@@ -53,6 +57,7 @@ fun LibraryScreen(
         )
 
         BluetoothBanner(
+            bluetoothState = bluetoothState,
             onOpenSettings = onOpenSettings,
             modifier = Modifier.padding(bottom = 12.dp),
         )
@@ -108,9 +113,11 @@ fun LibraryScreen(
 
 @Composable
 private fun BluetoothBanner(
+    bluetoothState: BluetoothConnectionState,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val connected = bluetoothState.isMediaConnected()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -121,9 +128,16 @@ private fun BluetoothBanner(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "Phone music over Bluetooth — pair in system settings, then play on your phone",
+            text = bluetoothState.bannerMessage(),
             style = CarPlayTextStyles.time,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = when {
+                connected -> MaterialTheme.colorScheme.primary
+                bluetoothState is BluetoothConnectionState.PermissionRequired ||
+                    bluetoothState is BluetoothConnectionState.AdapterOff ||
+                    bluetoothState is BluetoothConnectionState.Unsupported ->
+                    MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
             modifier = Modifier.weight(1f),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
