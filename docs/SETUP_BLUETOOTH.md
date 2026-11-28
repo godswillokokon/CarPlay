@@ -23,7 +23,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 | Transport (play / pause / next / prev) | Sent as media keys over AVRCP when the phone is the active Bluetooth audio source |
 | Title / artist / artwork | Shown when Android exposes an active media session (varies by OEM) |
 | Queue / Up Next | Usually **not** available over Bluetooth |
-| Demo playlists | Work offline via FakePlayer when no Bluetooth session is active |
+| Demo Now Playing | FakePlayer seeds a demo queue when no Bluetooth session is active |
 
 ## Permissions
 
@@ -51,7 +51,7 @@ Use **Open system Bluetooth** in Settings to pair. **Refresh status** after conn
 
 ## Emulator
 
-The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Use **demo playlists** on the Library tab to exercise Now Playing UI without hardware.
+The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Open **Playing** to exercise the frosted Now Playing UI with the seeded demo queue.
 
 ## Troubleshooting
 

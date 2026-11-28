@@ -10,7 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 private val CarPlayDarkColors = darkColorScheme(
     primary = CarAccent,
     onPrimary = CarOnAccent,
-    primaryContainer = CarAccent.copy(alpha = 0.18f),
+    primaryContainer = CarPillActive,
     onPrimaryContainer = CarOnSurface,
     secondary = CarAccent,
     onSecondary = CarOnAccent,
@@ -21,15 +21,14 @@ private val CarPlayDarkColors = darkColorScheme(
     surfaceVariant = CarSurfaceVariant,
     onSurfaceVariant = CarOnSurfaceMuted,
     outline = CarOutline,
-    outlineVariant = CarOutline.copy(alpha = 0.5f),
+    outlineVariant = CarOutline.copy(alpha = 0.35f),
 )
 
 @Composable
 fun CarPlayTheme(content: @Composable () -> Unit) {
-    // Soft, short ripple — avoids flashy Material motion on weak GPUs.
     val quietIndication = ripple(
         bounded = true,
-        color = CarAccent.copy(alpha = 0.35f),
+        color = CarAccent.copy(alpha = 0.22f),
     )
 
     CompositionLocalProvider(LocalIndication provides quietIndication) {

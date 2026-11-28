@@ -2,26 +2,32 @@ package com.carplay.music.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Near-black night background for low glare in-car. */
-val CarBackground = Color(0xFF0A0C0F)
+/** Near-black night base under frosted cover wash. */
+val CarBackground = Color(0xFF07080A)
 
-/** Raised panels / controls. */
-val CarSurface = Color(0xFF14181E)
+/** Raised panels / navigation. */
+val CarSurface = Color(0xCC12151A)
 
-/** Secondary surfaces (lists, sheets). */
-val CarSurfaceVariant = Color(0xFF1E242C)
+/** Secondary surfaces (sheets, device rows). */
+val CarSurfaceVariant = Color(0xFF1A1E24)
 
-/** Primary text on dark surfaces. */
-val CarOnSurface = Color(0xFFE6E8EB)
+/** Primary text — soft white. */
+val CarOnSurface = Color(0xFFF2F4F6)
 
-/** Secondary text (artist, metadata). */
-val CarOnSurfaceMuted = Color(0xFF9AA3AD)
+/** Secondary text (artist, album, time). */
+val CarOnSurfaceMuted = Color(0xB3C8CDD3)
 
-/** Accent for play control and seek progress. */
-val CarAccent = Color(0xFF5EC8FF)
+/** Quiet highlight for active pills — not a loud accent. */
+val CarAccent = Color(0xFFE8ECF0)
 
 /** Text/icons on accent fills. */
-val CarOnAccent = Color(0xFF00344A)
+val CarOnAccent = Color(0xFF0C0E12)
 
-/** Disabled / inactive controls. */
-val CarOutline = Color(0xFF3A424C)
+/** Inactive tracks / outlines. */
+val CarOutline = Color(0x66FFFFFF)
+
+/** Scrim over blurred cover. */
+val CarGlassScrim = Color(0x9907080A)
+
+/** Frosted pill fill when a toggle is on. */
+val CarPillActive = Color(0x33FFFFFF)

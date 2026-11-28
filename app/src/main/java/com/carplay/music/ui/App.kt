@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,8 +39,6 @@ import androidx.navigation.compose.rememberNavController
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
 import com.carplay.music.ui.bluetooth.BluetoothViewModel
-import com.carplay.music.ui.library.LibraryScreen
-import com.carplay.music.ui.library.LibraryViewModel
 import com.carplay.music.ui.navigation.AppRoutes
 import com.carplay.music.ui.player.NowPlayingContent
 import com.carplay.music.ui.player.NowPlayingScreen
@@ -55,7 +53,6 @@ private data class TopLevelDest(
 )
 
 private val topLevelDestinations = listOf(
-    TopLevelDest(AppRoutes.Library, "Library", Icons.Filled.LibraryMusic),
     TopLevelDest(AppRoutes.NowPlaying, "Playing", Icons.Filled.PlayCircle),
     TopLevelDest(AppRoutes.Settings, "Settings", Icons.Filled.Settings),
 )
@@ -63,7 +60,6 @@ private val topLevelDestinations = listOf(
 @Composable
 fun App(
     playerViewModel: PlayerViewModel = viewModel(),
-    libraryViewModel: LibraryViewModel = viewModel(),
     bluetoothViewModel: BluetoothViewModel = viewModel(),
 ) {
     CarPlayTheme {
@@ -72,7 +68,6 @@ fun App(
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
-        val libraryState by libraryViewModel.uiState.collectAsStateWithLifecycle()
         val bluetoothState by bluetoothViewModel.state.collectAsStateWithLifecycle()
 
         val permissionLauncher = rememberLauncherForActivityResult(
@@ -110,7 +105,7 @@ fun App(
         }
 
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             bottomBar = {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -136,8 +131,8 @@ fun App(
                             },
                             label = { Text(dest.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -149,35 +144,9 @@ fun App(
         ) { padding ->
             NavHost(
                 navController = navController,
-                startDestination = AppRoutes.Library,
+                startDestination = AppRoutes.NowPlaying,
                 modifier = Modifier.padding(padding),
             ) {
-                composable(AppRoutes.Library) {
-                    LibraryScreen(
-                        uiState = libraryState,
-                        bluetoothState = bluetoothState,
-                        onPlaylistClick = { playlist ->
-                            libraryViewModel.openPlaylist(
-                                playlist = playlist,
-                                onReady = { tracks ->
-                                    playerViewModel.setQueue(tracks, startIndex = 0, autoPlay = true)
-                                    navController.navigate(AppRoutes.NowPlaying) {
-                                        launchSingleTop = true
-                                    }
-                                },
-                                onError = { message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                                },
-                            )
-                        },
-                        onOpenSettings = {
-                            navController.navigate(AppRoutes.Settings) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onRefresh = { libraryViewModel.refresh() },
-                    )
-                }
                 composable(AppRoutes.NowPlaying) {
                     NowPlayingScreen(viewModel = playerViewModel)
                 }

@@ -124,7 +124,7 @@ fun SettingsScreen(
         }
 
         Text(
-            text = "Play music on the phone after it is connected. Remote transport controls arrive in the next step. Demo playlists on Library still work without a phone.",
+            text = "Play music on the phone after it is connected. Playing shows a demo track when no phone session is active. Pair here, then control playback from the Playing tab.",
             style = CarPlayTextStyles.time,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
