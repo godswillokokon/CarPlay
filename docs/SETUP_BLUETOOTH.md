@@ -23,6 +23,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 | Transport (play / pause / next / prev) | Sent as media keys over AVRCP when the phone is the active Bluetooth audio source |
 | Title / artist / artwork | Shown when Android exposes an active media session (varies by OEM) |
 | Shade / lock-screen controls | Foreground media notification mirrors Playing (same transport; no second audio stream) |
+| Floating mini player | Optional “Display over other apps” — translucent bar while playing in background |
 | Queue / Up Next | Usually **not** available over Bluetooth |
 | Demo Now Playing | FakePlayer seeds a demo queue when no Bluetooth session is active |
 
@@ -31,6 +32,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 - `BLUETOOTH` / `BLUETOOTH_ADMIN` (API ≤ 30) and `BLUETOOTH_CONNECT` (API 31+) — list paired devices and connection status
 - On Android 12+, grant **Nearby devices** / Bluetooth when the app asks (Settings → Allow Bluetooth)
 - **Notification access** (Settings → Allow media access) — lets the app read Now Playing title/artist/artwork from the phone’s media session. Transport keys still work without it.
+- **Display over other apps** (Settings → Allow display over apps) — optional floating mini player while music plays in the background. Without it, use the media notification only.
 
 ## Remote player (library)
 

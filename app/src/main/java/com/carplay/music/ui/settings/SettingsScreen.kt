@@ -56,9 +56,13 @@ private val ContentMaxWidth = 920.dp
 fun SettingsScreen(
     bluetoothState: BluetoothConnectionState,
     notificationAccessGranted: Boolean,
+    overlayPermissionGranted: Boolean,
+    floatingMiniEnabled: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
+    onOpenOverlayPermission: () -> Unit,
+    onFloatingMiniEnabledChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -92,9 +96,13 @@ fun SettingsScreen(
                         ConnectionPanel(
                             bluetoothState = bluetoothState,
                             notificationAccessGranted = notificationAccessGranted,
+                            overlayPermissionGranted = overlayPermissionGranted,
+                            floatingMiniEnabled = floatingMiniEnabled,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
+                            onOpenOverlayPermission = onOpenOverlayPermission,
+                            onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
                             onRefresh = onRefresh,
                             modifier = Modifier
                                 .weight(1f)
@@ -119,9 +127,13 @@ fun SettingsScreen(
                         ConnectionPanel(
                             bluetoothState = bluetoothState,
                             notificationAccessGranted = notificationAccessGranted,
+                            overlayPermissionGranted = overlayPermissionGranted,
+                            floatingMiniEnabled = floatingMiniEnabled,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
+                            onOpenOverlayPermission = onOpenOverlayPermission,
+                            onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
                             onRefresh = onRefresh,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -168,9 +180,13 @@ private fun SettingsHeader(onBack: () -> Unit) {
 private fun ConnectionPanel(
     bluetoothState: BluetoothConnectionState,
     notificationAccessGranted: Boolean,
+    overlayPermissionGranted: Boolean,
+    floatingMiniEnabled: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
+    onOpenOverlayPermission: () -> Unit,
+    onFloatingMiniEnabledChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -272,6 +288,44 @@ private fun ConnectionPanel(
             } else {
                 "Enable notification access so Playing can show the phone’s Now Playing title and cover. Transport still works without it."
             },
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SoftPrimaryButton(
+            label = if (overlayPermissionGranted) {
+                "Overlay permission on"
+            } else {
+                "Allow display over apps"
+            },
+            onClick = onOpenOverlayPermission,
+            modifier = Modifier.fillMaxWidth(),
+            emphasized = !overlayPermissionGranted,
+        )
+
+        Text(
+            text = if (overlayPermissionGranted) {
+                "Floating mini player can appear over other apps while music is playing."
+            } else {
+                "Optional. Without it, use the media notification only when the app is in the background."
+            },
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SoftPrimaryButton(
+            label = if (floatingMiniEnabled) {
+                "Floating mini on"
+            } else {
+                "Floating mini off"
+            },
+            onClick = { onFloatingMiniEnabledChange(!floatingMiniEnabled) },
+            modifier = Modifier.fillMaxWidth(),
+            emphasized = floatingMiniEnabled,
+        )
+
+        Text(
+            text = "When on (and overlay permission granted), a small translucent bar appears over other apps while playing. After pause it stays ~30s; dismiss hides it immediately.",
             style = CarPlayTextStyles.artist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

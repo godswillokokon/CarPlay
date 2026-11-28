@@ -25,9 +25,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.carplay.music.CarPlayMusicApp
 import com.carplay.music.data.bluetooth.NotificationAccess
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
+import com.carplay.music.overlay.OverlayPermission
 import com.carplay.music.ui.bluetooth.BluetoothViewModel
 import com.carplay.music.ui.navigation.AppRoutes
 import com.carplay.music.ui.player.NowPlayingContent
@@ -46,8 +48,17 @@ fun App(
         val lifecycleOwner = LocalLifecycleOwner.current
         val navController = rememberNavController()
         val bluetoothState by bluetoothViewModel.state.collectAsStateWithLifecycle()
+        val floatingMini = remember(context) {
+            (context.applicationContext as? CarPlayMusicApp)?.floatingMiniCoordinator
+        }
         var notificationAccessGranted by remember {
             mutableStateOf(NotificationAccess.isGranted(context))
+        }
+        var overlayPermissionGranted by remember {
+            mutableStateOf(OverlayPermission.isGranted(context))
+        }
+        var floatingMiniEnabled by remember {
+            mutableStateOf(floatingMini?.isPreferenceEnabled() ?: true)
         }
 
         val permissionLauncher = rememberLauncherForActivityResult(
@@ -97,12 +108,23 @@ fun App(
             }
         }
 
+        fun openOverlayPermission() {
+            runCatching {
+                context.startActivity(OverlayPermission.settingsIntent(context))
+            }.onFailure {
+                Toast.makeText(context, "Could not open overlay settings", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     bluetoothViewModel.refresh()
                     playerViewModel.refreshConnection()
                     notificationAccessGranted = NotificationAccess.isGranted(context)
+                    overlayPermissionGranted = OverlayPermission.isGranted(context)
+                    floatingMiniEnabled = floatingMini?.isPreferenceEnabled() ?: true
+                    floatingMini?.refreshPermissionAndPrefs()
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -128,13 +150,23 @@ fun App(
                 SettingsScreen(
                     bluetoothState = bluetoothState,
                     notificationAccessGranted = notificationAccessGranted,
+                    overlayPermissionGranted = overlayPermissionGranted,
+                    floatingMiniEnabled = floatingMiniEnabled,
                     onRequestPermission = { requestBluetoothPermission() },
                     onOpenSystemBluetooth = { openSystemBluetooth() },
                     onOpenNotificationAccess = { openNotificationAccess() },
+                    onOpenOverlayPermission = { openOverlayPermission() },
+                    onFloatingMiniEnabledChange = { enabled ->
+                        floatingMini?.setEnabled(enabled)
+                        floatingMiniEnabled = enabled
+                    },
                     onRefresh = {
                         bluetoothViewModel.refresh()
                         playerViewModel.refreshConnection()
                         notificationAccessGranted = NotificationAccess.isGranted(context)
+                        overlayPermissionGranted = OverlayPermission.isGranted(context)
+                        floatingMiniEnabled = floatingMini?.isPreferenceEnabled() ?: true
+                        floatingMini?.refreshPermissionAndPrefs()
                     },
                     onBack = { navController.popBackStack() },
                 )
