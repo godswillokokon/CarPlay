@@ -1,11 +1,13 @@
 package com.carplay.music.domain
 
+import android.graphics.Bitmap
 import com.carplay.music.data.bluetooth.MediaKeyDispatcher
 import com.carplay.music.data.bluetooth.MediaKeys
 import com.carplay.music.data.bluetooth.RemotePlaybackSnapshot
 import com.carplay.music.data.bluetooth.RemoteSessionSource
 import com.carplay.music.data.bluetooth.clampedPositionMs
 import com.carplay.music.data.bluetooth.toTrack
+import com.carplay.music.playback.ArtworkBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,11 +33,14 @@ class BluetoothRemotePlayer(
         PlayerState(
             seekEnabled = false,
             upNextAvailable = false,
+            isBluetooth = true,
         ),
     )
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
     private var sessionJob: Job? = null
+    private var lastSourceArtIdentity = 0
+    private var cachedArtwork: Bitmap? = null
 
     fun start() {
         if (sessionJob != null) return
@@ -94,6 +99,8 @@ class BluetoothRemotePlayer(
         sessionJob?.cancel()
         sessionJob = null
         sessions.stop()
+        cachedArtwork = null
+        lastSourceArtIdentity = 0
     }
 
     private fun applySnapshot(snapshot: RemotePlaybackSnapshot) {
@@ -108,6 +115,32 @@ class BluetoothRemotePlayer(
                 genre = "Bluetooth",
             )
         }
+        val artwork = if (snapshot.sessionActive) {
+            artworkFor(snapshot.artwork)
+        } else {
+            cachedArtwork = null
+            lastSourceArtIdentity = 0
+            null
+        }
+        val previous = _state.value
+        // Avoid reallocating identical metadata shells on pure position ticks.
+        val sameMeta = previous.sessionActive == snapshot.sessionActive &&
+            previous.isPlaying == snapshot.isPlaying &&
+            previous.seekEnabled == (snapshot.sessionActive && snapshot.canSeek) &&
+            previous.currentTrack?.title == track.title &&
+            previous.currentTrack?.artist == track.artist &&
+            previous.currentTrack?.album == track.album &&
+            previous.currentTrack?.durationMs == track.durationMs &&
+            previous.artwork === artwork
+
+        if (sameMeta) {
+            val position = if (snapshot.sessionActive) snapshot.clampedPositionMs() else 0L
+            if (previous.positionMs != position) {
+                _state.value = previous.copy(positionMs = position)
+            }
+            return
+        }
+
         _state.value = PlayerState(
             queue = listOf(track),
             currentIndex = 0,
@@ -119,7 +152,24 @@ class BluetoothRemotePlayer(
             upNextAvailable = false,
             isBluetooth = true,
             sessionActive = snapshot.sessionActive,
-            artwork = snapshot.artwork.takeIf { snapshot.sessionActive },
+            artwork = artwork,
         )
+    }
+
+    private fun artworkFor(source: Bitmap?): Bitmap? {
+        if (source == null || source.isRecycled) {
+            cachedArtwork = null
+            lastSourceArtIdentity = 0
+            return null
+        }
+        val identity = ArtworkBitmap.identity(source)
+        val cached = cachedArtwork
+        if (identity == lastSourceArtIdentity && cached != null && !cached.isRecycled) {
+            return cached
+        }
+        val next = ArtworkBitmap.downsample(source)
+        cachedArtwork = next
+        lastSourceArtIdentity = identity
+        return next
     }
 }

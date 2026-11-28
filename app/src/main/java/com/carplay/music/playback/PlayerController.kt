@@ -2,6 +2,7 @@ package com.carplay.music.playback
 
 import android.app.Application
 import com.carplay.music.data.bluetooth.BluetoothConnectionMonitor
+import com.carplay.music.data.bluetooth.BluetoothConnectionState
 import com.carplay.music.data.bluetooth.isMediaConnected
 import com.carplay.music.domain.BluetoothRemotePlayerFactory
 import com.carplay.music.domain.FakePlayer
@@ -43,6 +44,8 @@ class PlayerController private constructor(
         scope = scope,
     ).also { it.start() }
 
+    val connectionState: StateFlow<BluetoothConnectionState> = connectionMonitor.state
+
     private val useBluetooth: StateFlow<Boolean> = combine(
         connectionMonitor.state,
         bluetoothPlayer.state,
@@ -67,6 +70,14 @@ class PlayerController private constructor(
     )
 
     init {
+        // Stop demo ticker while Bluetooth owns the UI — saves CPU on low-end HUs.
+        scope.launch {
+            useBluetooth.collect { bluetooth ->
+                if (bluetooth) {
+                    fakePlayer.pause()
+                }
+            }
+        }
         scope.launch {
             playerState
                 .map { it.currentTrack != null }
@@ -104,6 +115,8 @@ class PlayerController private constructor(
     fun refreshConnection() {
         connectionMonitor.refresh()
     }
+
+    fun hasConnectPermission(): Boolean = connectionMonitor.hasConnectPermission()
 
     private fun activePlayer(): PlayerFacade =
         if (useBluetooth.value) bluetoothPlayer else fakePlayer

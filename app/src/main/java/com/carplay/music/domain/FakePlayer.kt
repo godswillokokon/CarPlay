@@ -17,7 +17,7 @@ import kotlin.random.Random
  */
 class FakePlayer(
     private val scope: CoroutineScope,
-    private val tickMs: Long = 200L,
+    private val tickMs: Long = 250L,
     private val random: Random = Random.Default,
 ) : PlayerFacade {
 

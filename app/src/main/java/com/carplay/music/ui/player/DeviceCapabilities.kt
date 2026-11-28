@@ -4,11 +4,16 @@ import android.app.ActivityManager
 import android.content.Context
 
 object DeviceCapabilities {
-    /** Skip expensive backdrop blur on low-RAM / small heap devices. */
+    private const val TWO_POINT_EIGHT_GB = 2_800L * 1024L * 1024L
+
+    /** Skip expensive backdrop blur on low-RAM / ~2 GB head units. */
     fun allowsBackdropBlur(context: Context): Boolean {
-        val am = context.getSystemService(ActivityManager::class.java) ?: return true
+        val am = context.getSystemService(ActivityManager::class.java) ?: return false
         if (am.isLowRamDevice) return false
-        // ~2 GB head units often report a tight app heap; keep blur off under ~192 MB.
-        return am.memoryClass >= 192
+        val info = ActivityManager.MemoryInfo()
+        runCatching { am.getMemoryInfo(info) }
+        if (info.totalMem > 0L && info.totalMem < TWO_POINT_EIGHT_GB) return false
+        // Prefer flat wash unless the process heap is comfortably large.
+        return am.memoryClass >= 256
     }
 }

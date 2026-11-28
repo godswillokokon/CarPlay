@@ -39,6 +39,7 @@ class BluetoothConnectionMonitor(
 
     private val aclConnectedAddresses = linkedSetOf<String>()
     private var a2dpProxy: BluetoothProfile? = null
+    private var started = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -75,6 +76,8 @@ class BluetoothConnectionMonitor(
     }
 
     fun start() {
+        if (started) return
+        started = true
         val filter = IntentFilter().apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
@@ -93,6 +96,8 @@ class BluetoothConnectionMonitor(
     }
 
     fun stop() {
+        if (!started) return
+        started = false
         runCatching { appContext.unregisterReceiver(receiver) }
         val adapter = bluetoothManager?.adapter
         a2dpProxy?.let { proxy ->

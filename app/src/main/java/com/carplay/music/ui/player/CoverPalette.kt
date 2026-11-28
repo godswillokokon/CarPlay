@@ -10,11 +10,12 @@ data class CoverPalette(
     val secondary: Color,
     val tertiary: Color,
 ) {
-    val coverBrush: Brush
-        get() = Brush.linearGradient(listOf(primary, secondary, tertiary))
+    val coverBrush: Brush by lazy(LazyThreadSafetyMode.NONE) {
+        Brush.linearGradient(listOf(primary, secondary, tertiary))
+    }
 
-    val ambientBrush: Brush
-        get() = Brush.verticalGradient(
+    val ambientBrush: Brush by lazy(LazyThreadSafetyMode.NONE) {
+        Brush.verticalGradient(
             colors = listOf(
                 primary.copy(alpha = 0.95f),
                 secondary.copy(alpha = 0.75f),
@@ -22,6 +23,7 @@ data class CoverPalette(
                 Color.Black.copy(alpha = 0.45f),
             ),
         )
+    }
 }
 
 fun coverPaletteFor(track: Track?): CoverPalette {

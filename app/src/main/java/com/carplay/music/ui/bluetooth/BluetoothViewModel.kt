@@ -2,34 +2,22 @@ package com.carplay.music.ui.bluetooth
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import com.carplay.music.data.bluetooth.BluetoothConnectionMonitor
 import com.carplay.music.data.bluetooth.BluetoothConnectionState
+import com.carplay.music.playback.PlayerController
 import kotlinx.coroutines.flow.StateFlow
 
+/** Settings Bluetooth panel — shares the process-scoped [PlayerController] monitor. */
 class BluetoothViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
 
-    private val monitor = BluetoothConnectionMonitor(
-        context = application,
-        scope = viewModelScope,
-    )
+    private val controller = PlayerController.get(application)
 
-    val state: StateFlow<BluetoothConnectionState> = monitor.state
-
-    init {
-        monitor.start()
-    }
+    val state: StateFlow<BluetoothConnectionState> = controller.connectionState
 
     fun refresh() {
-        monitor.refresh()
+        controller.refreshConnection()
     }
 
-    fun hasConnectPermission(): Boolean = monitor.hasConnectPermission()
-
-    override fun onCleared() {
-        monitor.stop()
-        super.onCleared()
-    }
+    fun hasConnectPermission(): Boolean = controller.hasConnectPermission()
 }

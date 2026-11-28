@@ -2,6 +2,7 @@ package com.carplay.music.ui.player
 
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
+import com.carplay.music.playback.ArtworkBitmap
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -75,7 +76,12 @@ fun GenreDancingCat(
 
     val active = isPlaying && resumed
     val params = remember(genre) { catDanceParamsFor(genre) }
-    val colors = remember(artwork, palette.primary, palette.secondary, palette.tertiary) {
+    val colors = remember(
+        ArtworkBitmap.identity(artwork),
+        palette.primary,
+        palette.secondary,
+        palette.tertiary,
+    ) {
         catColorsFromCover(artwork, palette)
     }
 

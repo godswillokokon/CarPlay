@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.carplay.music.MainActivity
 import com.carplay.music.domain.PlayerState
+import com.carplay.music.playback.ArtworkBitmap
 
 /**
  * Lightweight WindowManager overlay (flat translucent panel — no Compose/blur).
@@ -43,6 +44,7 @@ class FloatingMiniPlayerWindow(
     private var dragDownY = 0f
     private var dragParamX = 0
     private var dragParamY = 0
+    private var lastCoverKey: String? = null
 
     var onTogglePlayPause: (() -> Unit)? = null
     var onSkipNext: (() -> Unit)? = null
@@ -54,6 +56,7 @@ class FloatingMiniPlayerWindow(
         if (root == null) {
             attach()
         }
+        lastCoverKey = null
         bind(state)
     }
 
@@ -71,6 +74,7 @@ class FloatingMiniPlayerWindow(
         artistView = null
         playPauseButton = null
         layoutParams = null
+        lastCoverKey = null
     }
 
     private fun attach() {
@@ -217,7 +221,11 @@ class FloatingMiniPlayerWindow(
         val cover = coverView
         if (cover != null) {
             val size = (cover.layoutParams?.width?.takeIf { it > 0 } ?: dp(52))
-            cover.setImageBitmap(MiniCoverArt.forState(state, size))
+            val coverKey = "${track?.id}|${ArtworkBitmap.identity(state.artwork)}|$size"
+            if (coverKey != lastCoverKey) {
+                lastCoverKey = coverKey
+                cover.setImageBitmap(MiniCoverArt.forState(state, size))
+            }
         }
     }
 

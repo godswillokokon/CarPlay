@@ -8,17 +8,28 @@ import android.graphics.Paint
 import android.graphics.Shader
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.Track
+import com.carplay.music.playback.ArtworkBitmap
 import kotlin.math.roundToInt
 
 /** Builds a software bitmap for the mini overlay cover (session art or letter placeholder). */
 object MiniCoverArt {
+    private var cacheKey: String? = null
+    private var cacheBitmap: Bitmap? = null
+
     fun forState(state: PlayerState, sizePx: Int): Bitmap {
         val size = sizePx.coerceAtLeast(48)
-        val source = state.artwork?.takeUnless { it.isRecycled }
-        if (source != null) {
-            return toSoftwareCover(source, size)
+        val track = state.currentTrack
+        val artId = ArtworkBitmap.identity(state.artwork)
+        val key = "${track?.id}|${track?.title}|$artId|$size"
+        val cached = cacheBitmap
+        if (key == cacheKey && cached != null && !cached.isRecycled) {
+            return cached
         }
-        return placeholder(state.currentTrack, size)
+        val next = state.artwork?.takeUnless { it.isRecycled }?.let { toSoftwareCover(it, size) }
+            ?: placeholder(track, size)
+        cacheKey = key
+        cacheBitmap = next
+        return next
     }
 
     private fun toSoftwareCover(source: Bitmap, size: Int): Bitmap {
@@ -75,7 +86,6 @@ object MiniCoverArt {
         return hsl(hue, 0.48f, 0.38f) to hsl((hue + 40f) % 360f, 0.40f, 0.26f)
     }
 
-    /** Same HSL mapping as Compose CoverPalette, for View-layer placeholders. */
     private fun hsl(hue: Float, saturation: Float, lightness: Float): Int {
         val h = ((hue % 360f) + 360f) % 360f / 360f
         val q = if (lightness < 0.5f) {

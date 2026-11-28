@@ -4,13 +4,14 @@ import android.app.Application
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.carplay.music.domain.PlayerState
+import com.carplay.music.playback.ArtworkBitmap
 import com.carplay.music.playback.PlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -37,6 +38,7 @@ class FloatingMiniPlayerCoordinator(
 
     private var wasPlaying = false
     private var pauseHideJob: Job? = null
+    private var lastVisualKey: OverlayVisualKey? = null
 
     init {
         window.onTogglePlayPause = { controller.togglePlayPause() }
@@ -46,6 +48,7 @@ class FloatingMiniPlayerCoordinator(
             withinPauseGrace = false
             pauseHideJob?.cancel()
             pauseHideJob = null
+            lastVisualKey = null
             window.hide()
         }
 
@@ -56,45 +59,29 @@ class FloatingMiniPlayerCoordinator(
                     withinPauseGrace = false
                     pauseHideJob?.cancel()
                     pauseHideJob = null
-                    sync()
+                    lastVisualKey = null
+                    applyWindow(controller.playerState.value)
                 }
 
                 override fun onStop(owner: LifecycleOwner) {
                     appInForeground = false
-                    sync()
+                    lastVisualKey = null
+                    applyWindow(controller.playerState.value)
                 }
             },
         )
 
         scope.launch {
-            controller.playerState.collectLatest { state ->
-                when {
-                    state.isPlaying -> {
-                        if (!wasPlaying) {
-                            userDismissed = false
-                        }
-                        withinPauseGrace = false
-                        pauseHideJob?.cancel()
-                        pauseHideJob = null
-                    }
-                    wasPlaying && !state.isPlaying && state.currentTrack != null -> {
-                        withinPauseGrace = true
-                        pauseHideJob?.cancel()
-                        pauseHideJob = scope.launch {
-                            delay(PAUSE_GRACE_MS)
-                            withinPauseGrace = false
-                            sync()
-                        }
-                    }
-                }
-                wasPlaying = state.isPlaying
-                sync()
+            controller.playerState.collect { state ->
+                onPlaybackEdge(state)
+                applyWindow(state)
             }
         }
     }
 
     fun refreshPermissionAndPrefs() {
-        sync()
+        lastVisualKey = null
+        applyWindow(controller.playerState.value)
     }
 
     fun setEnabled(enabled: Boolean) {
@@ -103,15 +90,41 @@ class FloatingMiniPlayerCoordinator(
             withinPauseGrace = false
             pauseHideJob?.cancel()
             pauseHideJob = null
+            lastVisualKey = null
             window.hide()
+        } else {
+            lastVisualKey = null
+            applyWindow(controller.playerState.value)
         }
-        sync()
     }
 
     fun isPreferenceEnabled(): Boolean = preferences.enabled
 
-    private fun sync() {
-        val state = controller.playerState.value
+    private fun onPlaybackEdge(state: PlayerState) {
+        when {
+            state.isPlaying -> {
+                if (!wasPlaying) {
+                    userDismissed = false
+                }
+                withinPauseGrace = false
+                pauseHideJob?.cancel()
+                pauseHideJob = null
+            }
+            wasPlaying && !state.isPlaying && state.currentTrack != null -> {
+                withinPauseGrace = true
+                pauseHideJob?.cancel()
+                pauseHideJob = scope.launch {
+                    delay(PAUSE_GRACE_MS)
+                    withinPauseGrace = false
+                    lastVisualKey = null
+                    applyWindow(controller.playerState.value)
+                }
+            }
+        }
+        wasPlaying = state.isPlaying
+    }
+
+    private fun applyWindow(state: PlayerState) {
         val show = shouldShowFloatingMini(
             FloatingMiniVisibilityInput(
                 appInForeground = appInForeground,
@@ -123,6 +136,17 @@ class FloatingMiniPlayerCoordinator(
                 userDismissed = userDismissed,
             ),
         )
+        val visual = OverlayVisualKey(
+            show = show,
+            title = state.currentTrack?.title,
+            artist = state.currentTrack?.artist,
+            isPlaying = state.isPlaying,
+            artId = ArtworkBitmap.identity(state.artwork),
+            trackId = state.currentTrack?.id,
+        )
+        if (visual == lastVisualKey) return
+        lastVisualKey = visual
+
         if (show) {
             if (window.isShowing) {
                 window.update(state)
@@ -133,6 +157,15 @@ class FloatingMiniPlayerCoordinator(
             window.hide()
         }
     }
+
+    private data class OverlayVisualKey(
+        val show: Boolean,
+        val title: String?,
+        val artist: String?,
+        val isPlaying: Boolean,
+        val artId: Int,
+        val trackId: String?,
+    )
 
     companion object {
         const val PAUSE_GRACE_MS = 30_000L

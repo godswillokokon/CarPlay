@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import androidx.core.app.NotificationManagerCompat
@@ -31,6 +32,10 @@ class PlaybackForegroundService : Service() {
     private var collectJob: Job? = null
     private var mediaSession: MediaSessionCompat? = null
     private lateinit var controller: PlayerController
+
+    private var lastMetaKey: String? = null
+    private var lastNotifyAtMs = 0L
+    private var lastPlaying: Boolean? = null
 
     private val sessionCallback = object : MediaSessionCompat.Callback() {
         override fun onPlay() = controller.play()
@@ -69,7 +74,6 @@ class PlaybackForegroundService : Service() {
                 return START_NOT_STICKY
             }
         }
-        // Ensure foreground even if started again after process restore.
         startAsForeground(controller.playerState.value)
         return START_STICKY
     }
@@ -91,6 +95,8 @@ class PlaybackForegroundService : Service() {
 
     private fun startAsForeground(state: PlayerState) {
         val session = mediaSession ?: return
+        lastMetaKey = null
+        lastNotifyAtMs = 0L
         val notification = PlaybackNotificationFactory.build(this, state, session.sessionToken)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(
@@ -102,38 +108,65 @@ class PlaybackForegroundService : Service() {
         } else {
             startForeground(PlaybackNotificationFactory.NOTIFICATION_ID, notification)
         }
-        publish(state)
+        publish(state, forceNotification = true)
     }
 
-    private fun publish(state: PlayerState) {
+    private fun publish(state: PlayerState, forceNotification: Boolean = false) {
         val session = mediaSession ?: return
         val track = state.currentTrack
-        val metadata = MediaMetadataCompat.Builder()
-            .putString(
-                MediaMetadataCompat.METADATA_KEY_TITLE,
-                track?.title?.takeIf { it.isNotBlank() }
-                    ?: if (state.isBluetooth) "Bluetooth audio" else "Nothing playing",
-            )
-            .putString(
-                MediaMetadataCompat.METADATA_KEY_ARTIST,
-                track?.artist?.takeIf { it.isNotBlank() }
-                    ?: if (state.isBluetooth) "Phone" else "",
-            )
-            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
-            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs.coerceAtLeast(0L))
-            .apply {
-                state.artwork?.takeUnless { it.isRecycled }?.let { bitmap ->
-                    putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
+        val metaKey = buildString {
+            append(track?.id)
+            append('|')
+            append(track?.title)
+            append('|')
+            append(track?.artist)
+            append('|')
+            append(track?.album)
+            append('|')
+            append(state.durationMs)
+            append('|')
+            append(ArtworkBitmap.identity(state.artwork))
+            append('|')
+            append(state.isBluetooth)
+        }
+        val metaChanged = metaKey != lastMetaKey
+        if (metaChanged) {
+            lastMetaKey = metaKey
+            val metadata = MediaMetadataCompat.Builder()
+                .putString(
+                    MediaMetadataCompat.METADATA_KEY_TITLE,
+                    track?.title?.takeIf { it.isNotBlank() }
+                        ?: if (state.isBluetooth) "Bluetooth audio" else "Nothing playing",
+                )
+                .putString(
+                    MediaMetadataCompat.METADATA_KEY_ARTIST,
+                    track?.artist?.takeIf { it.isNotBlank() }
+                        ?: if (state.isBluetooth) "Phone" else "",
+                )
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs.coerceAtLeast(0L))
+                .apply {
+                    state.artwork?.takeUnless { it.isRecycled }?.let { bitmap ->
+                        putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
+                    }
                 }
-            }
-            .build()
-        session.setMetadata(metadata)
+                .build()
+            session.setMetadata(metadata)
+        }
+
         session.setPlaybackState(PlaybackNotificationFactory.playbackState(state))
 
-        val notification = PlaybackNotificationFactory.build(this, state, session.sessionToken)
-        runCatching {
-            NotificationManagerCompat.from(this)
-                .notify(PlaybackNotificationFactory.NOTIFICATION_ID, notification)
+        val playingChanged = lastPlaying != state.isPlaying
+        lastPlaying = state.isPlaying
+        val now = SystemClock.elapsedRealtime()
+        val dueForUiRefresh = now - lastNotifyAtMs >= NOTIFY_MIN_INTERVAL_MS
+        if (forceNotification || metaChanged || playingChanged || dueForUiRefresh) {
+            val notification = PlaybackNotificationFactory.build(this, state, session.sessionToken)
+            runCatching {
+                NotificationManagerCompat.from(this)
+                    .notify(PlaybackNotificationFactory.NOTIFICATION_ID, notification)
+            }
+            lastNotifyAtMs = now
         }
     }
 
@@ -153,6 +186,7 @@ class PlaybackForegroundService : Service() {
 
     companion object {
         private const val SESSION_TAG = "CarPlayMusic"
+        private const val NOTIFY_MIN_INTERVAL_MS = 1_000L
 
         const val ACTION_PLAY = "com.carplay.music.playback.PLAY"
         const val ACTION_PAUSE = "com.carplay.music.playback.PAUSE"
