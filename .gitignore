@@ -1,0 +1,64 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Local configuration (SDK path, secrets)
+local.properties
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# NDK
+obj/
+
+# MacOS
+.DS_Store
+
+# Signing
+*.jks
+*.keystore
+!debug.keystore
+
+# Google Services (if added later)
+google-services.json
+
+# Apple Music / MusicKit
+vendor/musickit/*.aar
+*.p8
+**/MusicKitKey.p8
+
+# Secrets / tokens
+.env
+.env.*
+*.jwt
+developer_token.txt
+
+# Kotlin
+.kotlin/
+
+# Log files
+*.log
