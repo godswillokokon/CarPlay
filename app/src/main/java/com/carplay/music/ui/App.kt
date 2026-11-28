@@ -57,6 +57,19 @@ fun App(
             playerViewModel.refreshConnection()
         }
 
+        val notificationPermissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) {
+            // Notification may already be posted; grant lets future updates show on API 33+.
+        }
+
+        DisposableEffect(Unit) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            onDispose { }
+        }
+
         fun requestBluetoothPermission() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)

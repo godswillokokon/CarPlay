@@ -8,7 +8,7 @@ Lightweight Android car music player for low-end head units.
 
 **UI:** Full-screen **Playing** (frosted cover Now Playing). **Settings** opens from the gear at the top right (Bluetooth status).
 
-**Features:** Session artwork when notification access is granted. **Planned:** background media notification, translucent floating mini player, optional genre dancing cat (off by default).
+**Features:** Session artwork when notification access is granted; background media notification mirroring Now Playing. **Planned:** translucent floating mini player, optional genre dancing cat (off by default).
 
 ## Setup
 

@@ -22,6 +22,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 |---------|--------|
 | Transport (play / pause / next / prev) | Sent as media keys over AVRCP when the phone is the active Bluetooth audio source |
 | Title / artist / artwork | Shown when Android exposes an active media session (varies by OEM) |
+| Shade / lock-screen controls | Foreground media notification mirrors Playing (same transport; no second audio stream) |
 | Queue / Up Next | Usually **not** available over Bluetooth |
 | Demo Now Playing | FakePlayer seeds a demo queue when no Bluetooth session is active |
 
