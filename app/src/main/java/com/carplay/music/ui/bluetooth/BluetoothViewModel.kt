@@ -18,6 +18,4 @@ class BluetoothViewModel(
     fun refresh() {
         controller.refreshConnection()
     }
-
-    fun hasConnectPermission(): Boolean = controller.hasConnectPermission()
 }

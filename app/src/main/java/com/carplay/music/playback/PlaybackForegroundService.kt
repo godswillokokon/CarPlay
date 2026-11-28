@@ -69,10 +69,6 @@ class PlaybackForegroundService : Service() {
             ACTION_TOGGLE -> controller.togglePlayPause()
             ACTION_NEXT -> controller.skipNext()
             ACTION_PREV -> controller.skipPrevious()
-            ACTION_STOP -> {
-                stopSelf()
-                return START_NOT_STICKY
-            }
         }
         startAsForeground(controller.playerState.value)
         return START_STICKY
@@ -193,7 +189,6 @@ class PlaybackForegroundService : Service() {
         const val ACTION_TOGGLE = "com.carplay.music.playback.TOGGLE"
         const val ACTION_NEXT = "com.carplay.music.playback.NEXT"
         const val ACTION_PREV = "com.carplay.music.playback.PREV"
-        const val ACTION_STOP = "com.carplay.music.playback.STOP"
 
         fun start(context: Context) {
             val app = context.applicationContext

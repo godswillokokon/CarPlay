@@ -14,7 +14,6 @@ data class Track(
     val artist: String,
     val durationMs: Long,
     val album: String = "",
-    val artworkUrl: String? = null,
     val genre: String = "",
 )
 

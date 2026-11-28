@@ -333,7 +333,7 @@ private fun ConnectionPanel(
         )
 
         Text(
-            text = "When on (and overlay permission granted), a small translucent bar appears over other apps while playing. After pause it stays ~30s; dismiss hides it immediately.",
+            text = "Off by default. When on (and overlay permission granted), a small translucent bar appears over other apps while playing. After pause it stays ~30s; dismiss hides it immediately.",
             style = CarPlayTextStyles.artist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

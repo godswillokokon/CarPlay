@@ -1,6 +1,6 @@
 package com.carplay.music.domain
 
-/** Fake catalog with varied genres for later dancing-cat mapping. */
+/** Demo queue when no Bluetooth session is active (varied genres for the dancing cat). */
 object SampleTracks {
     val demoQueue: List<Track> = listOf(
         Track(
@@ -42,53 +42,6 @@ object SampleTracks {
             album = "Warm Static",
             durationMs = 230_000L,
             genre = "Ambient",
-        ),
-    )
-
-    val nightDrive: List<Track> = listOf(
-        demoQueue[0],
-        demoQueue[2],
-        Track(
-            id = "6",
-            title = "Glass Dashboard",
-            artist = "Night Driver",
-            album = "After Dark",
-            durationMs = 188_000L,
-            genre = "Pop",
-        ),
-    )
-
-    val focusBeats: List<Track> = listOf(
-        demoQueue[1],
-        demoQueue[4],
-        Track(
-            id = "7",
-            title = "Soft Grid",
-            artist = "Analog Moss",
-            album = "Warm Static",
-            durationMs = 240_000L,
-            genre = "Ambient",
-        ),
-    )
-
-    val playlists: List<Playlist> = listOf(
-        Playlist(
-            id = "pl-demo",
-            name = "All Demo Tracks",
-            tracks = demoQueue,
-            trackCount = demoQueue.size,
-        ),
-        Playlist(
-            id = "pl-night",
-            name = "Night Drive",
-            tracks = nightDrive,
-            trackCount = nightDrive.size,
-        ),
-        Playlist(
-            id = "pl-focus",
-            name = "Focus Beats",
-            tracks = focusBeats,
-            trackCount = focusBeats.size,
         ),
     )
 }

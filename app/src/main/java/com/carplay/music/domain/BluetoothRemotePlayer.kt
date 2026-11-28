@@ -8,13 +8,17 @@ import com.carplay.music.data.bluetooth.RemoteSessionSource
 import com.carplay.music.data.bluetooth.clampedPositionMs
 import com.carplay.music.data.bluetooth.toTrack
 import com.carplay.music.playback.ArtworkBitmap
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Controls phone playback over Bluetooth AVRCP (media keys) and mirrors metadata
@@ -27,6 +31,7 @@ class BluetoothRemotePlayer(
     private val keys: MediaKeyDispatcher,
     private val sessions: RemoteSessionSource,
     private val fallbackTitle: String = "Bluetooth audio",
+    private val artworkDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : PlayerFacade {
 
     private val _state = MutableStateFlow(
@@ -39,6 +44,8 @@ class BluetoothRemotePlayer(
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
     private var sessionJob: Job? = null
+    private var artJob: Job? = null
+    private var artGeneration: Int = 0
     private var lastSourceArtIdentity = 0
     private var cachedArtwork: Bitmap? = null
 
@@ -98,6 +105,9 @@ class BluetoothRemotePlayer(
     override fun release() {
         sessionJob?.cancel()
         sessionJob = null
+        artJob?.cancel()
+        artJob = null
+        artGeneration++
         sessions.stop()
         cachedArtwork = null
         lastSourceArtIdentity = 0
@@ -116,10 +126,9 @@ class BluetoothRemotePlayer(
             )
         }
         val artwork = if (snapshot.sessionActive) {
-            artworkFor(snapshot.artwork)
+            resolveArtwork(snapshot.artwork)
         } else {
-            cachedArtwork = null
-            lastSourceArtIdentity = 0
+            clearArtwork()
             null
         }
         val previous = _state.value
@@ -156,10 +165,13 @@ class BluetoothRemotePlayer(
         )
     }
 
-    private fun artworkFor(source: Bitmap?): Bitmap? {
+    /**
+     * Cache hit returns immediately. On miss: copy on this thread, decode on
+     * [artworkDispatcher], then patch [PlayerState.artwork] when ready.
+     */
+    private fun resolveArtwork(source: Bitmap?): Bitmap? {
         if (source == null || source.isRecycled) {
-            cachedArtwork = null
-            lastSourceArtIdentity = 0
+            clearArtwork()
             return null
         }
         val identity = ArtworkBitmap.identity(source)
@@ -167,9 +179,38 @@ class BluetoothRemotePlayer(
         if (identity == lastSourceArtIdentity && cached != null && !cached.isRecycled) {
             return cached
         }
-        val next = ArtworkBitmap.downsample(source)
-        cachedArtwork = next
+
+        // Own a software copy before the OEM session recycles the buffer.
+        val owned = ArtworkBitmap.takeSoftwareCopy(source)
+        if (owned == null) {
+            clearArtwork()
+            return null
+        }
+
+        val generation = ++artGeneration
         lastSourceArtIdentity = identity
-        return next
+        artJob?.cancel()
+        artJob = scope.launch {
+            val prepared = withContext(artworkDispatcher) {
+                ArtworkBitmap.downsampleOwned(owned)
+            }
+            if (generation != artGeneration) return@launch
+            cachedArtwork = prepared
+            val current = _state.value
+            if (current.artwork !== prepared) {
+                _state.value = current.copy(artwork = prepared)
+            }
+        }
+
+        // Keep prior cover until the new one is ready (avoids blank flash on track change).
+        return cached?.takeUnless { it.isRecycled }
+    }
+
+    private fun clearArtwork() {
+        artJob?.cancel()
+        artJob = null
+        artGeneration++
+        cachedArtwork = null
+        lastSourceArtIdentity = 0
     }
 }

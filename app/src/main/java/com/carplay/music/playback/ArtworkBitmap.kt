@@ -9,31 +9,44 @@ object ArtworkBitmap {
     const val MAX_EDGE_PX = 512
 
     /**
-     * Returns an ARGB_8888 bitmap with longest edge ≤ [MAX_EDGE_PX].
-     * Caller should treat the result as owned for caching; do not recycle OEM sources.
+     * Fast defensive ARGB copy of an OEM/session bitmap.
+     * Call on the receiving thread **before** hopping to [kotlinx.coroutines.Dispatchers.Default]
+     * so the source cannot be recycled mid-decode.
+     */
+    fun takeSoftwareCopy(source: Bitmap?): Bitmap? {
+        if (source == null || source.isRecycled) return null
+        return runCatching {
+            source.copy(Bitmap.Config.ARGB_8888, false)
+        }.getOrNull()
+    }
+
+    /**
+     * Scales an **owned** software bitmap to longest edge ≤ [MAX_EDGE_PX].
+     * Safe on [kotlinx.coroutines.Dispatchers.Default]. Recycles [owned] when a smaller
+     * bitmap is produced so low-RAM head units don't keep both copies.
+     */
+    fun downsampleOwned(owned: Bitmap?): Bitmap? {
+        if (owned == null || owned.isRecycled) return null
+        val edge = max(owned.width, owned.height)
+        if (edge <= MAX_EDGE_PX) return owned
+        val scale = MAX_EDGE_PX.toFloat() / edge.toFloat()
+        val w = (owned.width * scale).roundToInt().coerceAtLeast(1)
+        val h = (owned.height * scale).roundToInt().coerceAtLeast(1)
+        val scaled = runCatching {
+            Bitmap.createScaledBitmap(owned, w, h, true)
+        }.getOrNull() ?: return owned
+        if (scaled !== owned) {
+            runCatching { owned.recycle() }
+        }
+        return scaled
+    }
+
+    /**
+     * Convenience: software copy + downsample. Prefer the two-step async path in playback code.
      */
     fun downsample(source: Bitmap?): Bitmap? {
-        if (source == null || source.isRecycled) return null
-        val software = if (source.config == Bitmap.Config.HARDWARE) {
-            source.copy(Bitmap.Config.ARGB_8888, false) ?: return null
-        } else {
-            source
-        }
-        val edge = max(software.width, software.height)
-        if (edge <= MAX_EDGE_PX) {
-            return if (software !== source || software.config != Bitmap.Config.ARGB_8888) {
-                software
-            } else {
-                // Same instance — copy so PlayerState isn't tied to OEM-recycled buffers.
-                software.copy(Bitmap.Config.ARGB_8888, false) ?: software
-            }
-        }
-        val scale = MAX_EDGE_PX.toFloat() / edge.toFloat()
-        val w = (software.width * scale).roundToInt().coerceAtLeast(1)
-        val h = (software.height * scale).roundToInt().coerceAtLeast(1)
-        return runCatching {
-            Bitmap.createScaledBitmap(software, w, h, true)
-        }.getOrNull()
+        val copy = takeSoftwareCopy(source) ?: return null
+        return downsampleOwned(copy)
     }
 
     fun identity(bitmap: Bitmap?): Int {

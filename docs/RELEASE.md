@@ -15,7 +15,8 @@ Configured in `app/build.gradle.kts`:
 | Minify / shrink | Off | On (R8) |
 | StrictMode | On | Off |
 | Demo queue | Seeded **paused** | Seeded **paused** |
-| Foreground service | Only while playing (demo) or Bluetooth session | Same |
+| Foreground service | While playing, or while a phone media session is active | Same |
+| Floating mini | Off by default | Off by default |
 
 ## Sign a release APK / AAB
 
@@ -47,14 +48,29 @@ RELEASE_KEY_PASSWORD=...
 
 Without signing properties, AGP still builds a release artifact (unsigned / debug-signed depending on AGP). Prefer setting the four properties above for installable releases.
 
+## R8 mapping (crash deobfuscation)
+
+After each shipped release, archive:
+
+```
+app/build/outputs/mapping/release/mapping.txt
+```
+
+Keep it keyed by `versionCode` / `versionName` (e.g. `mappings/1-1.0.0.txt`). Do not commit the file to a public repo if you treat stack traces as sensitive; store it with your release artifacts.
+
+## Play Store note
+
+This project targets **API 34** for sideload / OEM head units. Google Play currently requires a higher `targetSdk` for new apps and updates — bump `compileSdk` / `targetSdk` and retest BT / FGS / overlay before a Play upload.
+
 ## Pre-flight checklist
 
 - [ ] Pair phone once in **system** Bluetooth (media audio on)
 - [ ] Grant Nearby devices / Bluetooth if prompted
-- [ ] Optional: notification access for title/art
-- [ ] Optional: display-over-apps for floating mini
+- [ ] Optional: notification access for title/art (also enables media FGS while the phone session is active)
+- [ ] Optional: display-over-apps + enable floating mini in Settings
 - [ ] Optional: POST_NOTIFICATIONS on Android 13+
 - [ ] Confirm no second Bluetooth pairing is required
+- [ ] Archive `mapping.txt` for this `versionCode`
 - [ ] Smoke-test on the target ~2 GB / Android 14 head unit
 
 See also [SETUP_BLUETOOTH.md](SETUP_BLUETOOTH.md).

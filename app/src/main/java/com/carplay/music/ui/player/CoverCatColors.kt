@@ -3,7 +3,6 @@ package com.carplay.music.ui.player
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import kotlin.math.roundToInt
 
 data class CatCoverColors(
@@ -119,6 +118,3 @@ private fun Color.saturate(factor: Float): Color {
         alpha = alpha,
     )
 }
-
-/** Debug / tests: ARGB of boosted fur for a palette. */
-fun CoverPalette.catFurArgb(): Int = catColorsFromCover(null, this).fur.toArgb()

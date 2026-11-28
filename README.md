@@ -1,6 +1,6 @@
 # CarPlay Music
 
-Production-ready Android car music **remote** for low-end head units (`1.0.0`).
+Android car music **remote** for low-end head units (`1.0.0`).
 
 **Stack:** Kotlin, Jetpack Compose, Bluetooth (phone → car)
 
@@ -8,18 +8,25 @@ Production-ready Android car music **remote** for low-end head units (`1.0.0`).
 
 **UI:** Full-screen **Playing**. **Settings** opens from the gear (Bluetooth, media access, overlay, dancing cat).
 
-**Features**
+## Features
+
 - Session artwork when notification access is granted
 - Background media notification (while playing / on Bluetooth)
-- Optional floating mini player (display-over-apps)
-- Optional genre dancing cat on Playing (off by default)
+- Optional floating mini player (display-over-apps; off by default)
+- Optional genre dancing cat on Playing (off by default; rests with milk after 10 min of dancing)
 - Low-RAM friendly blur gate and artwork downsampling
+
+## Requirements
+
+- Android 8.0+ (`minSdk` 26), target SDK 34
+- Phone paired to the head unit with **media audio** (A2DP) enabled
+- Optional: notification access (title/art), display-over-apps (mini player), notifications (Android 13+)
 
 ## Quick start
 
 ```bash
 ./gradlew :app:assembleDebug          # installable debug (applicationId …debug)
-./gradlew :app:assembleRelease        # minified release
+./gradlew :app:assembleRelease        # minified release (R8)
 ./gradlew :app:testDebugUnitTest
 ```
 
@@ -27,4 +34,29 @@ Playing seeds a **demo queue paused** when no phone is connected (tap play to ex
 
 **Ship a signed build:** **[docs/RELEASE.md](docs/RELEASE.md)**.
 
-Outfit font: SIL Open Font License — [docs/fonts/OFL_Outfit.txt](docs/fonts/OFL_Outfit.txt).
+## Docs
+
+| Doc | Contents |
+|-----|----------|
+| [docs/SETUP_BLUETOOTH.md](docs/SETUP_BLUETOOTH.md) | Pairing, permissions, troubleshooting |
+| [docs/RELEASE.md](docs/RELEASE.md) | Versioning, signing, pre-flight checklist |
+| [docs/fonts/OFL_Outfit.txt](docs/fonts/OFL_Outfit.txt) | Outfit font — SIL Open Font License |
+
+## Project layout
+
+```
+app/src/main/java/com/carplay/music/
+  data/bluetooth/   # A2DP monitor, media keys, session metadata
+  domain/           # PlayerFacade, FakePlayer, BluetoothRemotePlayer
+  playback/         # FGS + MediaStyle notification
+  overlay/          # Optional floating mini player
+  ui/               # Playing, Settings, theme, dancing cat
+```
+
+## Contributing
+
+Issues and PRs welcome. Keep changes scoped; run unit tests before opening a PR.
+
+## License
+
+**TBD** — add a root `LICENSE` before publishing the repo publicly (no project license file yet). Outfit font is separately licensed under the OFL (see above).

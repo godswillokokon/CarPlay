@@ -41,7 +41,6 @@ obj/
 # Signing
 *.jks
 *.keystore
-!debug.keystore
 
 # Google Services (if added later)
 google-services.json

@@ -24,7 +24,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 | Title / artist / artwork | Shown when Android exposes an active media session (varies by OEM) |
 | Shade / lock-screen controls | Foreground media notification mirrors Playing (same transport; no second audio stream) |
 | Floating mini player | Optional “Display over other apps” — translucent bar while playing in background |
-| Dancing cat | Optional (Settings / paw icon); genre-based motion on Playing only; default off |
+| Dancing cat | Optional (Settings / paw icon); genre-based motion on Playing only; default off; after ~10 min dancing rests with milk ~40s then resumes |
 | Queue / Up Next | Usually **not** available over Bluetooth |
 | Demo Now Playing | FakePlayer seeds a demo queue when no Bluetooth session is active |
 
@@ -65,5 +65,5 @@ The emulator typically has **no** real phone A2DP link. Expect “no paired phon
 | No sound in car | Confirm phone Bluetooth **Media** is on; restart music app; re-pair |
 | Shows paired but not connected | Reconnect media audio on the phone; pull app to foreground and Refresh |
 | Controls do nothing | Music focused on phone? Some OEMs block AVRCP; try another music app |
-| No title / artwork | Settings → Allow media access 
+| No title / artwork | Settings → Allow media access |
 | Still shows demo track | Phone media audio not connected — pair/connect, then Refresh |

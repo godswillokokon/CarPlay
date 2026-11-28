@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,9 +42,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.carplay.music.playback.ArtworkBitmap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -81,13 +84,24 @@ fun GenreDancingCat(
 
     val active = isPlaying && resumed
     val params = remember(genre) { catDanceParamsFor(genre) }
-    val colors = remember(
-        ArtworkBitmap.identity(artwork),
+    val artId = ArtworkBitmap.identity(artwork)
+    val paletteFallback = remember(palette.primary, palette.secondary) {
+        catColorsFromCover(null, palette)
+    }
+    val colors by produceState(
+        initialValue = paletteFallback,
+        artId,
         palette.primary,
         palette.secondary,
         palette.tertiary,
     ) {
-        catColorsFromCover(artwork, palette)
+        if (artwork == null || artwork.isRecycled) {
+            value = paletteFallback
+        } else {
+            value = withContext(Dispatchers.Default) {
+                catColorsFromCover(artwork, palette)
+            }
+        }
     }
 
     var energyPhase by remember { mutableStateOf(CatEnergyPhase.Dancing) }
@@ -606,14 +620,28 @@ fun CatToggleGlyph(
     artwork: Bitmap? = null,
     modifier: Modifier = Modifier,
 ) {
-    val colors = remember(enabled, artwork, palette.primary, palette.secondary) {
-        if (enabled) {
-            catColorsFromCover(artwork, palette)
+    val disabledColors = remember {
+        CatCoverColors(
+            fur = Color.White.copy(alpha = 0.55f),
+            accent = Color.White.copy(alpha = 0.8f),
+        )
+    }
+    val artId = ArtworkBitmap.identity(artwork)
+    val colors by produceState(
+        initialValue = if (enabled) catColorsFromCover(null, palette) else disabledColors,
+        enabled,
+        artId,
+        palette.primary,
+        palette.secondary,
+    ) {
+        if (!enabled) {
+            value = disabledColors
+        } else if (artwork == null || artwork.isRecycled) {
+            value = catColorsFromCover(null, palette)
         } else {
-            CatCoverColors(
-                fur = Color.White.copy(alpha = 0.55f),
-                accent = Color.White.copy(alpha = 0.8f),
-            )
+            value = withContext(Dispatchers.Default) {
+                catColorsFromCover(artwork, palette)
+            }
         }
     }
     DrawnCat(

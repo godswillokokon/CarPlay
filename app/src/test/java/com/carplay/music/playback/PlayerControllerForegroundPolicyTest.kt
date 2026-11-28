@@ -34,7 +34,7 @@ class PlayerControllerForegroundPolicyTest {
     }
 
     @Test
-    fun bluetoothPaused_keepsService() {
+    fun bluetoothWithActiveSession_keepsServiceEvenWhenPaused() {
         assertTrue(
             PlayerController.shouldRunForegroundService(
                 PlayerState(
@@ -42,6 +42,22 @@ class PlayerControllerForegroundPolicyTest {
                     currentIndex = 0,
                     isPlaying = false,
                     isBluetooth = true,
+                    sessionActive = true,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun bluetoothIdleLink_withoutSession_doesNotNeedService() {
+        assertFalse(
+            PlayerController.shouldRunForegroundService(
+                PlayerState(
+                    queue = listOf(track),
+                    currentIndex = 0,
+                    isPlaying = false,
+                    isBluetooth = true,
+                    sessionActive = false,
                 ),
             ),
         )

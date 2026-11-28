@@ -4,6 +4,7 @@ import com.carplay.music.data.bluetooth.MediaKeyDispatcher
 import com.carplay.music.data.bluetooth.MediaKeys
 import com.carplay.music.data.bluetooth.RemotePlaybackSnapshot
 import com.carplay.music.data.bluetooth.RemoteSessionSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,17 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BluetoothRemotePlayerTest {
+
+    private fun player(
+        scope: kotlinx.coroutines.CoroutineScope,
+        keys: MediaKeyDispatcher = RecordingMediaKeyDispatcher(),
+        sessions: RemoteSessionSource = FakeRemoteSessionSource(),
+    ) = BluetoothRemotePlayer(
+        scope = scope,
+        keys = keys,
+        sessions = sessions,
+        artworkDispatcher = Dispatchers.Unconfined,
+    )
 
     @Test
     fun start_appliesSessionSnapshotToPlayerState() = runTest {
@@ -32,7 +44,7 @@ class BluetoothRemotePlayerTest {
             ),
         )
         val keys = RecordingMediaKeyDispatcher()
-        val player = BluetoothRemotePlayer(this, keys, sessions)
+        val player = player(this, keys, sessions)
 
         player.start()
         runCurrent()
@@ -55,7 +67,7 @@ class BluetoothRemotePlayerTest {
     @Test
     fun transport_dispatchesMediaKeys() = runTest {
         val keys = RecordingMediaKeyDispatcher()
-        val player = BluetoothRemotePlayer(this, keys, FakeRemoteSessionSource())
+        val player = player(this, keys)
         player.start()
 
         player.play()
@@ -83,7 +95,7 @@ class BluetoothRemotePlayerTest {
         val sessions = FakeRemoteSessionSource(
             RemotePlaybackSnapshot(canSeek = false, durationMs = 1000L, sessionActive = true),
         )
-        val player = BluetoothRemotePlayer(this, RecordingMediaKeyDispatcher(), sessions)
+        val player = player(this, sessions = sessions)
         player.start()
         runCurrent()
 
@@ -109,10 +121,9 @@ class BluetoothRemotePlayerTest {
 
     @Test
     fun inactiveSession_keepsTransportPlaceholderWithoutSeek() = runTest {
-        val player = BluetoothRemotePlayer(
+        val player = player(
             this,
-            RecordingMediaKeyDispatcher(),
-            FakeRemoteSessionSource(RemotePlaybackSnapshot(sessionActive = false)),
+            sessions = FakeRemoteSessionSource(RemotePlaybackSnapshot(sessionActive = false)),
         )
         player.start()
         runCurrent()
@@ -133,7 +144,7 @@ class BluetoothRemotePlayerTest {
         val sessions = FakeRemoteSessionSource(
             RemotePlaybackSnapshot(title = "Remote", sessionActive = true),
         )
-        val player = BluetoothRemotePlayer(this, RecordingMediaKeyDispatcher(), sessions)
+        val player = player(this, sessions = sessions)
         player.start()
         runCurrent()
 

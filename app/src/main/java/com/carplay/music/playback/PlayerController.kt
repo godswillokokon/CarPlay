@@ -9,7 +9,6 @@ import com.carplay.music.domain.FakePlayer
 import com.carplay.music.domain.PlayerFacade
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
-import com.carplay.music.domain.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,7 +77,7 @@ class PlayerController private constructor(
                 }
             }
         }
-        // Foreground service only while useful: playing demo, or Bluetooth session present.
+        // FGS only while demo is playing, or a phone media session is active (not idle A2DP).
         scope.launch {
             playerState
                 .map { state -> shouldRunForegroundService(state) }
@@ -90,14 +89,6 @@ class PlayerController private constructor(
                         PlaybackForegroundService.stop(app)
                     }
                 }
-        }
-    }
-
-    fun setQueue(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
-        if (useBluetooth.value) return
-        fakePlayer.setQueue(tracks, startIndex)
-        if (autoPlay && tracks.isNotEmpty()) {
-            fakePlayer.play()
         }
     }
 
@@ -117,8 +108,6 @@ class PlayerController private constructor(
         connectionMonitor.refresh()
     }
 
-    fun hasConnectPermission(): Boolean = connectionMonitor.hasConnectPermission()
-
     private fun activePlayer(): PlayerFacade =
         if (useBluetooth.value) bluetoothPlayer else fakePlayer
 
@@ -134,7 +123,7 @@ class PlayerController private constructor(
 
         internal fun shouldRunForegroundService(state: PlayerState): Boolean {
             if (state.currentTrack == null) return false
-            return state.isPlaying || state.isBluetooth
+            return state.isPlaying || (state.isBluetooth && state.sessionActive)
         }
     }
 }
