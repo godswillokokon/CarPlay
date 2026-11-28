@@ -1,0 +1,112 @@
+package com.carplay.music.domain
+
+import com.carplay.music.data.bluetooth.MediaKeyDispatcher
+import com.carplay.music.data.bluetooth.MediaKeys
+import com.carplay.music.data.bluetooth.RemotePlaybackSnapshot
+import com.carplay.music.data.bluetooth.RemoteSessionSource
+import com.carplay.music.data.bluetooth.clampedPositionMs
+import com.carplay.music.data.bluetooth.toTrack
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+
+/**
+ * Controls phone playback over Bluetooth AVRCP (media keys) and mirrors metadata
+ * from an active media session when the system exposes one.
+ *
+ * Queue / shuffle / repeat live on the phone — local mutations are no-ops.
+ */
+class BluetoothRemotePlayer(
+    private val scope: CoroutineScope,
+    private val keys: MediaKeyDispatcher,
+    private val sessions: RemoteSessionSource,
+    private val fallbackTitle: String = "Bluetooth audio",
+) : PlayerFacade {
+
+    private val _state = MutableStateFlow(
+        PlayerState(
+            seekEnabled = false,
+            upNextAvailable = false,
+        ),
+    )
+    override val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    private var sessionJob: Job? = null
+
+    fun start() {
+        if (sessionJob != null) return
+        sessions.start()
+        sessionJob = sessions.snapshot
+            .onEach { snapshot -> applySnapshot(snapshot) }
+            .launchIn(scope)
+    }
+
+    override fun setQueue(tracks: List<Track>, startIndex: Int) {
+        // Phone owns the queue.
+    }
+
+    override fun play() {
+        keys.dispatch(MediaKeys.PLAY)
+    }
+
+    override fun pause() {
+        keys.dispatch(MediaKeys.PAUSE)
+    }
+
+    override fun togglePlayPause() {
+        keys.dispatch(MediaKeys.PLAY_PAUSE)
+    }
+
+    override fun skipNext() {
+        keys.dispatch(MediaKeys.NEXT)
+    }
+
+    override fun skipPrevious() {
+        keys.dispatch(MediaKeys.PREVIOUS)
+    }
+
+    override fun seekTo(positionMs: Long) {
+        if (!_state.value.seekEnabled) return
+        sessions.seekTo(positionMs)
+    }
+
+    override fun skipToIndex(index: Int) {
+        // No remote queue index API over AVRCP.
+    }
+
+    override fun playNext(track: Track) {
+        // Phone owns the queue.
+    }
+
+    override fun toggleShuffle() {
+        // Phone owns shuffle.
+    }
+
+    override fun toggleRepeat() {
+        // Phone owns repeat.
+    }
+
+    override fun release() {
+        sessionJob?.cancel()
+        sessionJob = null
+        sessions.stop()
+    }
+
+    private fun applySnapshot(snapshot: RemotePlaybackSnapshot) {
+        val track = snapshot.toTrack(fallbackTitle)
+        _state.value = PlayerState(
+            queue = listOf(track),
+            currentIndex = 0,
+            positionMs = snapshot.clampedPositionMs(),
+            isPlaying = snapshot.isPlaying,
+            shuffle = false,
+            repeatMode = RepeatMode.Off,
+            seekEnabled = snapshot.canSeek,
+            upNextAvailable = false,
+        )
+    }
+}

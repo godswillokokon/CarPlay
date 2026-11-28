@@ -23,6 +23,10 @@ data class PlayerState(
     val isPlaying: Boolean = false,
     val shuffle: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.Off,
+    /** False when the remote session does not advertise seek. */
+    val seekEnabled: Boolean = true,
+    /** False for Bluetooth AVRCP — phone queue is not exposed. */
+    val upNextAvailable: Boolean = true,
 ) {
     val currentTrack: Track?
         get() = queue.getOrNull(currentIndex)
@@ -32,5 +36,9 @@ data class PlayerState(
 
     /** Tracks after the current item (Up Next). */
     val upNext: List<Track>
-        get() = if (currentIndex < 0) emptyList() else queue.drop(currentIndex + 1)
+        get() = if (!upNextAvailable || currentIndex < 0) {
+            emptyList()
+        } else {
+            queue.drop(currentIndex + 1)
+        }
 }
