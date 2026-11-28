@@ -32,6 +32,7 @@ import com.carplay.music.domain.SampleTracks
 import com.carplay.music.overlay.OverlayPermission
 import com.carplay.music.ui.bluetooth.BluetoothViewModel
 import com.carplay.music.ui.navigation.AppRoutes
+import com.carplay.music.ui.player.DancingCatPreferences
 import com.carplay.music.ui.player.NowPlayingContent
 import com.carplay.music.ui.player.NowPlayingScreen
 import com.carplay.music.ui.player.PlayerViewModel
@@ -51,6 +52,7 @@ fun App(
         val floatingMini = remember(context) {
             (context.applicationContext as? CarPlayMusicApp)?.floatingMiniCoordinator
         }
+        val dancingCatPrefs = remember(context) { DancingCatPreferences(context) }
         var notificationAccessGranted by remember {
             mutableStateOf(NotificationAccess.isGranted(context))
         }
@@ -59,6 +61,9 @@ fun App(
         }
         var floatingMiniEnabled by remember {
             mutableStateOf(floatingMini?.isPreferenceEnabled() ?: true)
+        }
+        var dancingCatEnabled by remember {
+            mutableStateOf(dancingCatPrefs.enabled)
         }
 
         val permissionLauncher = rememberLauncherForActivityResult(
@@ -124,6 +129,7 @@ fun App(
                     notificationAccessGranted = NotificationAccess.isGranted(context)
                     overlayPermissionGranted = OverlayPermission.isGranted(context)
                     floatingMiniEnabled = floatingMini?.isPreferenceEnabled() ?: true
+                    dancingCatEnabled = dancingCatPrefs.enabled
                     floatingMini?.refreshPermissionAndPrefs()
                 }
             }
@@ -139,6 +145,12 @@ fun App(
             composable(AppRoutes.NowPlaying) {
                 NowPlayingScreen(
                     viewModel = playerViewModel,
+                    dancingCatEnabled = dancingCatEnabled,
+                    onToggleDancingCat = {
+                        val next = !dancingCatEnabled
+                        dancingCatPrefs.enabled = next
+                        dancingCatEnabled = next
+                    },
                     onOpenSettings = {
                         navController.navigate(AppRoutes.Settings) {
                             launchSingleTop = true
@@ -152,6 +164,7 @@ fun App(
                     notificationAccessGranted = notificationAccessGranted,
                     overlayPermissionGranted = overlayPermissionGranted,
                     floatingMiniEnabled = floatingMiniEnabled,
+                    dancingCatEnabled = dancingCatEnabled,
                     onRequestPermission = { requestBluetoothPermission() },
                     onOpenSystemBluetooth = { openSystemBluetooth() },
                     onOpenNotificationAccess = { openNotificationAccess() },
@@ -160,12 +173,17 @@ fun App(
                         floatingMini?.setEnabled(enabled)
                         floatingMiniEnabled = enabled
                     },
+                    onDancingCatEnabledChange = { enabled ->
+                        dancingCatPrefs.enabled = enabled
+                        dancingCatEnabled = enabled
+                    },
                     onRefresh = {
                         bluetoothViewModel.refresh()
                         playerViewModel.refreshConnection()
                         notificationAccessGranted = NotificationAccess.isGranted(context)
                         overlayPermissionGranted = OverlayPermission.isGranted(context)
                         floatingMiniEnabled = floatingMini?.isPreferenceEnabled() ?: true
+                        dancingCatEnabled = dancingCatPrefs.enabled
                         floatingMini?.refreshPermissionAndPrefs()
                     },
                     onBack = { navController.popBackStack() },

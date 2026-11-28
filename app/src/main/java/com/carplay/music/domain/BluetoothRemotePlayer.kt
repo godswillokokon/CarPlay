@@ -97,19 +97,29 @@ class BluetoothRemotePlayer(
     }
 
     private fun applySnapshot(snapshot: RemotePlaybackSnapshot) {
-        val track = snapshot.toTrack(fallbackTitle)
+        val track = if (snapshot.sessionActive) {
+            snapshot.toTrack(fallbackTitle)
+        } else {
+            Track(
+                id = "bt-remote",
+                title = fallbackTitle,
+                artist = "Phone",
+                durationMs = 0L,
+                genre = "Bluetooth",
+            )
+        }
         _state.value = PlayerState(
             queue = listOf(track),
             currentIndex = 0,
-            positionMs = snapshot.clampedPositionMs(),
+            positionMs = if (snapshot.sessionActive) snapshot.clampedPositionMs() else 0L,
             isPlaying = snapshot.isPlaying,
             shuffle = false,
             repeatMode = RepeatMode.Off,
-            seekEnabled = snapshot.canSeek,
+            seekEnabled = snapshot.sessionActive && snapshot.canSeek,
             upNextAvailable = false,
             isBluetooth = true,
             sessionActive = snapshot.sessionActive,
-            artwork = snapshot.artwork,
+            artwork = snapshot.artwork.takeIf { snapshot.sessionActive },
         )
     }
 }

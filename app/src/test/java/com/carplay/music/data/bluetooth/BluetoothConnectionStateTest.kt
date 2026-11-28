@@ -10,7 +10,7 @@ class BluetoothConnectionStateTest {
     @Test
     fun bannerMessage_permissionRequired() {
         assertEquals(
-            "Bluetooth permission needed to show phone connection",
+            "Allow Bluetooth to show paired phones and connection status",
             BluetoothConnectionState.PermissionRequired.bannerMessage(),
         )
     }
@@ -39,7 +39,7 @@ class BluetoothConnectionStateTest {
             connectedDevice = null,
         )
         assertEquals(
-            "Paired, not connected — connect your phone for media audio",
+            "Paired, not connected — reconnect media audio on the phone, then Refresh",
             state.bannerMessage(),
         )
         assertFalse(state.isMediaConnected())
@@ -52,7 +52,7 @@ class BluetoothConnectionStateTest {
             connectedDevice = null,
         )
         assertEquals(
-            "No paired phones — pair in system Bluetooth settings",
+            "No paired phones — open System Bluetooth, pair, enable media audio",
             state.bannerMessage(),
         )
     }

@@ -58,11 +58,13 @@ fun SettingsScreen(
     notificationAccessGranted: Boolean,
     overlayPermissionGranted: Boolean,
     floatingMiniEnabled: Boolean,
+    dancingCatEnabled: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onFloatingMiniEnabledChange: (Boolean) -> Unit,
+    onDancingCatEnabledChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -98,11 +100,13 @@ fun SettingsScreen(
                             notificationAccessGranted = notificationAccessGranted,
                             overlayPermissionGranted = overlayPermissionGranted,
                             floatingMiniEnabled = floatingMiniEnabled,
+                            dancingCatEnabled = dancingCatEnabled,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
                             onOpenOverlayPermission = onOpenOverlayPermission,
                             onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
+                            onDancingCatEnabledChange = onDancingCatEnabledChange,
                             onRefresh = onRefresh,
                             modifier = Modifier
                                 .weight(1f)
@@ -129,11 +133,13 @@ fun SettingsScreen(
                             notificationAccessGranted = notificationAccessGranted,
                             overlayPermissionGranted = overlayPermissionGranted,
                             floatingMiniEnabled = floatingMiniEnabled,
+                            dancingCatEnabled = dancingCatEnabled,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
                             onOpenOverlayPermission = onOpenOverlayPermission,
                             onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
+                            onDancingCatEnabledChange = onDancingCatEnabledChange,
                             onRefresh = onRefresh,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -182,11 +188,13 @@ private fun ConnectionPanel(
     notificationAccessGranted: Boolean,
     overlayPermissionGranted: Boolean,
     floatingMiniEnabled: Boolean,
+    dancingCatEnabled: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onFloatingMiniEnabledChange: (Boolean) -> Unit,
+    onDancingCatEnabledChange: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -330,6 +338,23 @@ private fun ConnectionPanel(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        SoftPrimaryButton(
+            label = if (dancingCatEnabled) {
+                "Dancing cat on"
+            } else {
+                "Dancing cat off"
+            },
+            onClick = { onDancingCatEnabledChange(!dancingCatEnabled) },
+            modifier = Modifier.fillMaxWidth(),
+            emphasized = dancingCatEnabled,
+        )
+
+        Text(
+            text = "Optional genre cat on Playing only (default off). Skips when the app is backgrounded — not on the mini player.",
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         HelpCopy()
     }
 }
@@ -406,7 +431,7 @@ private fun EmptyDevicesHint() {
 @Composable
 private fun HelpCopy() {
     Text(
-        text = "After the phone is connected, play music on the phone. This app remote-controls playback from the Playing screen.",
+        text = "Pair once in system Bluetooth (media audio on). Play on the phone — this app remotes transport from Playing. If permission is denied or nothing is paired, use the demo track until a phone connects.",
         style = CarPlayTextStyles.artist,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

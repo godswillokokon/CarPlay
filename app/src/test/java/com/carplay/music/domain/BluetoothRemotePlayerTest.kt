@@ -108,6 +108,27 @@ class BluetoothRemotePlayerTest {
     }
 
     @Test
+    fun inactiveSession_keepsTransportPlaceholderWithoutSeek() = runTest {
+        val player = BluetoothRemotePlayer(
+            this,
+            RecordingMediaKeyDispatcher(),
+            FakeRemoteSessionSource(RemotePlaybackSnapshot(sessionActive = false)),
+        )
+        player.start()
+        runCurrent()
+        advanceUntilIdle()
+
+        val state = player.state.value
+        assertTrue(state.isBluetooth)
+        assertFalse(state.sessionActive)
+        assertEquals("Bluetooth audio", state.currentTrack?.title)
+        assertFalse(state.seekEnabled)
+        assertEquals(0L, state.positionMs)
+
+        player.release()
+    }
+
+    @Test
     fun setQueue_isNoOp() = runTest {
         val sessions = FakeRemoteSessionSource(
             RemotePlaybackSnapshot(title = "Remote", sessionActive = true),

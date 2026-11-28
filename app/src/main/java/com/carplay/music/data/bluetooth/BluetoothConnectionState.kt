@@ -21,19 +21,19 @@ sealed class BluetoothConnectionState {
 
 fun BluetoothConnectionState.bannerMessage(): String = when (this) {
     BluetoothConnectionState.Unsupported ->
-        "Bluetooth is not available on this device"
+        "Bluetooth unavailable — demo Playing still works without a phone"
     BluetoothConnectionState.PermissionRequired ->
-        "Bluetooth permission needed to show phone connection"
+        "Allow Bluetooth to show paired phones and connection status"
     BluetoothConnectionState.AdapterOff ->
-        "Bluetooth is off — turn it on in system settings"
+        "Bluetooth is off — turn it on in system settings, then Refresh"
     is BluetoothConnectionState.Ready -> {
         val connected = connectedDevice
         if (connected != null) {
             "Connected to ${connected.name} — play music on your phone"
         } else if (pairedDevices.isEmpty()) {
-            "No paired phones — pair in system Bluetooth settings"
+            "No paired phones — open System Bluetooth, pair, enable media audio"
         } else {
-            "Paired, not connected — connect your phone for media audio"
+            "Paired, not connected — reconnect media audio on the phone, then Refresh"
         }
     }
 }

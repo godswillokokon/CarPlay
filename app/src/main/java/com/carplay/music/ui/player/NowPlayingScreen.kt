@@ -49,7 +49,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,12 +66,16 @@ import com.carplay.music.ui.theme.OutfitFamily
 @Composable
 fun NowPlayingScreen(
     viewModel: PlayerViewModel,
+    dancingCatEnabled: Boolean,
+    onToggleDancingCat: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.playerState.collectAsStateWithLifecycle()
 
     NowPlayingContent(
         state = state,
+        dancingCatEnabled = dancingCatEnabled,
+        onToggleDancingCat = onToggleDancingCat,
         onTogglePlayPause = viewModel::togglePlayPause,
         onSkipPrevious = viewModel::skipPrevious,
         onSkipNext = viewModel::skipNext,
@@ -86,43 +93,79 @@ fun NowPlayingContent(
     onSeek: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    dancingCatEnabled: Boolean = false,
+    onToggleDancingCat: () -> Unit = {},
 ) {
     val track = state.currentTrack
     val artwork = state.artwork
     val palette = remember(track?.id, track?.title) { coverPaletteFor(track) }
+    val context = LocalContext.current
+    val allowBlur = remember(context) { DeviceCapabilities.allowsBackdropBlur(context) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        AmbientCoverBackground(palette = palette, artwork = artwork)
+        AmbientCoverBackground(palette = palette, artwork = artwork, allowBlur = allowBlur)
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val metrics = remember(maxWidth, maxHeight) {
                 nowPlayingMetrics(maxWidth, maxHeight)
             }
 
-            Box(
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .size(metrics.settingsHit)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true, radius = 18.dp),
-                        role = Role.Button,
-                        onClick = onOpenSettings,
-                    ),
-                contentAlignment = Alignment.Center,
+                    .padding(top = 8.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = "Settings",
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    modifier = Modifier.size(18.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(metrics.settingsHit)
+                        .clip(CircleShape)
+                        .semantics {
+                            contentDescription = if (dancingCatEnabled) {
+                                "Turn dancing cat off"
+                            } else {
+                                "Turn dancing cat on"
+                            }
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = true, radius = 18.dp),
+                            role = Role.Button,
+                            onClick = onToggleDancingCat,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CatToggleGlyph(
+                        enabled = dancingCatEnabled,
+                        palette = palette,
+                        artwork = artwork,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(metrics.settingsHit)
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = true, radius = 18.dp),
+                            role = Role.Button,
+                            onClick = onOpenSettings,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
 
             if (metrics.landscape) {
@@ -148,6 +191,16 @@ fun NowPlayingContent(
                     onSkipPrevious = onSkipPrevious,
                     onSkipNext = onSkipNext,
                     onSeek = onSeek,
+                )
+            }
+
+            if (dancingCatEnabled) {
+                GenreDancingCat(
+                    genre = track?.genre,
+                    isPlaying = state.isPlaying,
+                    palette = palette,
+                    artwork = artwork,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -268,6 +321,7 @@ private fun PortraitNowPlaying(
 private fun AmbientCoverBackground(
     palette: CoverPalette,
     artwork: Bitmap?,
+    allowBlur: Boolean,
 ) {
     val image = remember(artwork) { artwork?.takeUnless { it.isRecycled }?.asImageBitmap() }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -278,13 +332,13 @@ private fun AmbientCoverBackground(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(88.dp),
+                    .then(if (allowBlur) Modifier.blur(88.dp) else Modifier),
             )
         } else {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(88.dp)
+                    .then(if (allowBlur) Modifier.blur(88.dp) else Modifier)
                     .background(palette.ambientBrush),
             )
         }
@@ -296,7 +350,7 @@ private fun AmbientCoverBackground(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.08f)),
+                .background(Color.Black.copy(alpha = if (allowBlur) 0.08f else 0.18f)),
         )
     }
 }
@@ -356,12 +410,32 @@ private fun MetadataBlock(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
+    val title = when {
+        track == null -> "Nothing playing"
+        state.isBluetooth && !state.sessionActive -> track.title.ifBlank { "Bluetooth audio" }
+        else -> track.title
+    }
+    val artist = when {
+        track == null -> ""
+        state.isBluetooth && !state.sessionActive ->
+            "Play on your phone — title & art need media access"
+        else -> track.artist
+    }
+    val statusHint = when {
+        track == null && !state.isBluetooth ->
+            "Demo idle — connect phone media audio for Bluetooth control"
+        track != null && state.isBluetooth && state.sessionActive &&
+            track.album.isBlank() && track.title == "Bluetooth audio" ->
+            "Session active but metadata missing — common on some head units"
+        else -> null
+    }
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = track?.title ?: "Nothing playing",
+            text = title,
             style = CarPlayTextStyles.songTitle.copy(
                 fontFamily = OutfitFamily,
                 fontWeight = FontWeight.SemiBold,
@@ -374,10 +448,10 @@ private fun MetadataBlock(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = track?.artist.orEmpty(),
+            text = artist,
             style = CarPlayTextStyles.artist.copy(fontSize = metrics.metaSize),
             color = muted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (!track?.album.isNullOrBlank()) {
@@ -387,6 +461,16 @@ private fun MetadataBlock(
                 style = CarPlayTextStyles.album.copy(fontSize = metrics.metaSize * 0.9f),
                 color = muted.copy(alpha = 0.85f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (statusHint != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = statusHint,
+                style = CarPlayTextStyles.album.copy(fontSize = metrics.metaSize * 0.85f),
+                color = muted.copy(alpha = 0.9f),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
