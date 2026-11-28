@@ -30,8 +30,11 @@ For local debug (v1):
 2. Put it in `local.properties` (gitignored):
 
 ```properties
+sdk.dir=/path/to/Android/sdk
 MUSICKIT_DEVELOPER_TOKEN=eyJhbGciOi...
 ```
+
+Rebuild after changing the token so `BuildConfig.MUSICKIT_DEVELOPER_TOKEN` updates.
 
 Or keep it out of the project and paste only into a secure local env when wiring Steps 9–11.
 
