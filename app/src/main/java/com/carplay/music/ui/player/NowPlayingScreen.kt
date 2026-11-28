@@ -1,30 +1,30 @@
 package com.carplay.music.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -44,26 +45,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carplay.music.domain.PlayerState
-import com.carplay.music.domain.RepeatMode
 import com.carplay.music.domain.Track
 import com.carplay.music.ui.theme.CarGlassScrim
-import com.carplay.music.ui.theme.CarPillActive
 import com.carplay.music.ui.theme.CarPlayTextStyles
-
-private val CoverRadius = 18.dp
-private val TransportHit = 56.dp
-private val PlayHit = 68.dp
+import com.carplay.music.ui.theme.OutfitFamily
 
 @Composable
 fun NowPlayingScreen(
     viewModel: PlayerViewModel,
+    onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.playerState.collectAsStateWithLifecycle()
-    var showUpNext by remember { mutableStateOf(false) }
 
     NowPlayingContent(
         state = state,
@@ -71,21 +69,8 @@ fun NowPlayingScreen(
         onSkipPrevious = viewModel::skipPrevious,
         onSkipNext = viewModel::skipNext,
         onSeek = viewModel::seekTo,
-        onToggleShuffle = viewModel::toggleShuffle,
-        onToggleRepeat = viewModel::toggleRepeat,
-        onOpenUpNext = { showUpNext = true },
+        onOpenSettings = onOpenSettings,
     )
-
-    if (showUpNext && state.upNextAvailable) {
-        UpNextSheet(
-            items = state.upNextItems(),
-            onDismiss = { showUpNext = false },
-            onTrackClick = { index ->
-                viewModel.skipToIndex(index)
-                showUpNext = false
-            },
-        )
-    }
 }
 
 @Composable
@@ -95,78 +80,176 @@ fun NowPlayingContent(
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
     onSeek: (Long) -> Unit,
-    onToggleShuffle: () -> Unit,
-    onToggleRepeat: () -> Unit,
-    onOpenUpNext: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val track = state.currentTrack
     val palette = remember(track?.id, track?.title) { coverPaletteFor(track) }
 
-    BoxWithConstraints(
-        modifier = modifier.fillMaxSize(),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         AmbientCoverBackground(palette = palette)
 
-        val landscape = maxWidth > maxHeight
-        if (landscape) {
-            Row(
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val metrics = remember(maxWidth, maxHeight) {
+                nowPlayingMetrics(maxWidth, maxHeight)
+            }
+
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 28.dp, vertical = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+                    .size(metrics.settingsHit)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = true, radius = 18.dp),
+                        role = Role.Button,
+                        onClick = onOpenSettings,
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                CoverArt(
-                    track = track,
-                    palette = palette,
-                    modifier = Modifier
-                        .fillMaxHeight(0.88f)
-                        .aspectRatio(1f)
-                        .weight(1f, fill = false),
-                )
-                ControlsColumn(
-                    state = state,
-                    onTogglePlayPause = onTogglePlayPause,
-                    onSkipPrevious = onSkipPrevious,
-                    onSkipNext = onSkipNext,
-                    onSeek = onSeek,
-                    onToggleShuffle = onToggleShuffle,
-                    onToggleRepeat = onToggleRepeat,
-                    onOpenUpNext = onOpenUpNext,
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .fillMaxHeight(),
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    modifier = Modifier.size(18.dp),
                 )
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 22.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CoverArt(
+
+            if (metrics.landscape) {
+                LandscapeNowPlaying(
+                    state = state,
                     track = track,
                     palette = palette,
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .aspectRatio(1f),
-                )
-                ControlsColumn(
-                    state = state,
+                    metrics = metrics,
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipPrevious = onSkipPrevious,
                     onSkipNext = onSkipNext,
                     onSeek = onSeek,
-                    onToggleShuffle = onToggleShuffle,
-                    onToggleRepeat = onToggleRepeat,
-                    onOpenUpNext = onOpenUpNext,
-                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                PortraitNowPlaying(
+                    state = state,
+                    track = track,
+                    palette = palette,
+                    metrics = metrics,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onSkipPrevious = onSkipPrevious,
+                    onSkipNext = onSkipNext,
+                    onSeek = onSeek,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LandscapeNowPlaying(
+    state: PlayerState,
+    track: Track?,
+    palette: CoverPalette,
+    metrics: NowPlayingMetrics,
+    onTogglePlayPause: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = metrics.insetHorizontal,
+                end = metrics.insetHorizontal,
+                top = metrics.topBar,
+                bottom = metrics.insetBottom,
+            ),
+        verticalArrangement = Arrangement.spacedBy(metrics.contentGap.coerceAtMost(12.dp)),
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(metrics.contentGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CoverArt(
+                track = track,
+                palette = palette,
+                metrics = metrics,
+                modifier = Modifier
+                    .size(metrics.coverSize)
+                    .aspectRatio(1f),
+            )
+            MetadataBlock(
+                state = state,
+                metrics = metrics,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+        }
+        PlaybackControls(
+            state = state,
+            metrics = metrics,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipPrevious = onSkipPrevious,
+            onSkipNext = onSkipNext,
+            onSeek = onSeek,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PortraitNowPlaying(
+    state: PlayerState,
+    track: Track?,
+    palette: CoverPalette,
+    metrics: NowPlayingMetrics,
+    onTogglePlayPause: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = metrics.insetHorizontal,
+                end = metrics.insetHorizontal,
+                top = metrics.topBar,
+                bottom = metrics.insetBottom,
+            ),
+        verticalArrangement = Arrangement.spacedBy(metrics.contentGap.coerceAtMost(14.dp)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CoverArt(
+            track = track,
+            palette = palette,
+            metrics = metrics,
+            modifier = Modifier
+                .size(metrics.coverSize)
+                .aspectRatio(1f),
+        )
+        MetadataBlock(
+            state = state,
+            metrics = metrics,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        PlaybackControls(
+            state = state,
+            metrics = metrics,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipPrevious = onSkipPrevious,
+            onSkipNext = onSkipNext,
+            onSeek = onSeek,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -176,7 +259,7 @@ private fun AmbientCoverBackground(palette: CoverPalette) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .blur(72.dp)
+                .blur(88.dp)
                 .background(palette.ambientBrush),
         )
         Box(
@@ -187,7 +270,7 @@ private fun AmbientCoverBackground(palette: CoverPalette) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.22f)),
+                .background(Color.Black.copy(alpha = 0.08f)),
         )
     }
 }
@@ -196,11 +279,12 @@ private fun AmbientCoverBackground(palette: CoverPalette) {
 private fun CoverArt(
     track: Track?,
     palette: CoverPalette,
+    metrics: NowPlayingMetrics,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(CoverRadius))
+            .clip(RoundedCornerShape(metrics.coverRadius))
             .background(palette.coverBrush),
         contentAlignment = Alignment.Center,
     ) {
@@ -208,7 +292,10 @@ private fun CoverArt(
         if (title.isNotEmpty()) {
             Text(
                 text = title.take(1).uppercase(),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = metrics.titleSize,
+                    lineHeight = metrics.titleLineHeight,
+                ),
                 color = Color.White.copy(alpha = 0.92f),
             )
         } else {
@@ -216,22 +303,16 @@ private fun CoverArt(
                 imageVector = Icons.Filled.MusicNote,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(metrics.playIcon),
             )
         }
     }
 }
 
 @Composable
-private fun ControlsColumn(
+private fun MetadataBlock(
     state: PlayerState,
-    onTogglePlayPause: () -> Unit,
-    onSkipPrevious: () -> Unit,
-    onSkipNext: () -> Unit,
-    onSeek: (Long) -> Unit,
-    onToggleShuffle: () -> Unit,
-    onToggleRepeat: () -> Unit,
-    onOpenUpNext: () -> Unit,
+    metrics: NowPlayingMetrics,
     modifier: Modifier = Modifier,
 ) {
     val track = state.currentTrack
@@ -240,79 +321,72 @@ private fun ControlsColumn(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (state.upNextAvailable) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    IconButton(onClick = onOpenUpNext) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = "Up Next",
-                            tint = muted,
-                        )
-                    }
-                }
-            }
-
+        Text(
+            text = track?.title ?: "Nothing playing",
+            style = CarPlayTextStyles.songTitle.copy(
+                fontFamily = OutfitFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = metrics.titleSize,
+                lineHeight = metrics.titleLineHeight,
+            ),
+            color = onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = track?.artist.orEmpty(),
+            style = CarPlayTextStyles.artist.copy(fontSize = metrics.metaSize),
+            color = muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!track?.album.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = track?.title ?: "Nothing playing",
-                style = CarPlayTextStyles.songTitle,
-                color = onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = track?.artist.orEmpty(),
-                style = CarPlayTextStyles.artist,
-                color = muted,
+                text = track?.album.orEmpty(),
+                style = CarPlayTextStyles.album.copy(fontSize = metrics.metaSize * 0.9f),
+                color = muted.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!track?.album.isNullOrBlank()) {
-                Text(
-                    text = track?.album.orEmpty(),
-                    style = CarPlayTextStyles.album,
-                    color = muted.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
+    }
+}
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            TransportRow(
-                isPlaying = state.isPlaying,
-                onTogglePlayPause = onTogglePlayPause,
-                onSkipPrevious = onSkipPrevious,
-                onSkipNext = onSkipNext,
-                enabled = track != null,
-            )
-
-            SeekSection(
-                positionMs = state.positionMs,
-                durationMs = state.durationMs,
-                onSeek = onSeek,
-                enabled = track != null && state.seekEnabled && state.durationMs > 0L,
-            )
-
-            SecondaryRow(
-                shuffle = state.shuffle,
-                repeatMode = state.repeatMode,
-                onToggleShuffle = onToggleShuffle,
-                onToggleRepeat = onToggleRepeat,
-                enabled = track != null,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
+@Composable
+private fun PlaybackControls(
+    state: PlayerState,
+    metrics: NowPlayingMetrics,
+    onTogglePlayPause: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val track = state.currentTrack
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(metrics.controlsSpacing),
+    ) {
+        TransportRow(
+            isPlaying = state.isPlaying,
+            metrics = metrics,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipPrevious = onSkipPrevious,
+            onSkipNext = onSkipNext,
+            enabled = track != null,
+        )
+        SeekSection(
+            positionMs = state.positionMs,
+            durationMs = state.durationMs,
+            seekHeight = metrics.seekHeight,
+            onSeek = onSeek,
+            enabled = track != null && state.seekEnabled && state.durationMs > 0L,
+        )
     }
 }
 
@@ -320,6 +394,7 @@ private fun ControlsColumn(
 private fun SeekSection(
     positionMs: Long,
     durationMs: Long,
+    seekHeight: androidx.compose.ui.unit.Dp,
     onSeek: (Long) -> Unit,
     enabled: Boolean,
 ) {
@@ -357,11 +432,11 @@ private fun SeekSection(
             enabled = enabled,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp),
+                .height(seekHeight),
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
                 activeTrackColor = Color.White.copy(alpha = 0.92f),
-                inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                inactiveTrackColor = Color.White.copy(alpha = 0.28f),
                 disabledThumbColor = Color.White.copy(alpha = 0.35f),
                 disabledActiveTrackColor = Color.White.copy(alpha = 0.35f),
                 disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
@@ -388,6 +463,7 @@ private fun SeekSection(
 @Composable
 private fun TransportRow(
     isPlaying: Boolean,
+    metrics: NowPlayingMetrics,
     onTogglePlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
@@ -397,122 +473,44 @@ private fun TransportRow(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.SpaceEvenly,
         modifier = Modifier.fillMaxWidth(),
     ) {
         IconButton(
             onClick = onSkipPrevious,
             enabled = enabled,
-            modifier = Modifier.size(TransportHit),
+            modifier = Modifier.size(metrics.transportHit),
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipPrevious,
                 contentDescription = "Previous",
                 tint = tint,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(metrics.transportIcon),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
         IconButton(
             onClick = onTogglePlayPause,
             enabled = enabled,
-            modifier = Modifier.size(PlayHit),
+            modifier = Modifier.size(metrics.playHit),
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = if (isPlaying) "Pause" else "Play",
                 tint = tint,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(metrics.playIcon),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
         IconButton(
             onClick = onSkipNext,
             enabled = enabled,
-            modifier = Modifier.size(TransportHit),
+            modifier = Modifier.size(metrics.transportHit),
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipNext,
                 contentDescription = "Next",
                 tint = tint,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(metrics.transportIcon),
             )
-        }
-    }
-}
-
-@Composable
-private fun SecondaryRow(
-    shuffle: Boolean,
-    repeatMode: RepeatMode,
-    onToggleShuffle: () -> Unit,
-    onToggleRepeat: () -> Unit,
-    enabled: Boolean,
-) {
-    val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    val activeTint = MaterialTheme.colorScheme.onSurface
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PillIconButton(
-            active = shuffle,
-            onClick = onToggleShuffle,
-            enabled = enabled,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Shuffle,
-                contentDescription = "Shuffle",
-                tint = if (shuffle) activeTint else tint,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        PillIconButton(
-            active = repeatMode != RepeatMode.Off,
-            onClick = onToggleRepeat,
-            enabled = enabled,
-        ) {
-            Icon(
-                imageVector = when (repeatMode) {
-                    RepeatMode.One -> Icons.Filled.RepeatOne
-                    RepeatMode.Off, RepeatMode.All -> Icons.Filled.Repeat
-                },
-                contentDescription = "Repeat",
-                tint = if (repeatMode == RepeatMode.Off) tint else activeTint,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PillIconButton(
-    active: Boolean,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(width = 52.dp, height = 40.dp)
-            .clip(CircleShape)
-            .then(
-                if (active) {
-                    Modifier.background(CarPillActive)
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            content()
         }
     }
 }

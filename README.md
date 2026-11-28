@@ -6,7 +6,7 @@ Lightweight Android car music player for low-end head units.
 
 **How it works:** Play music on your **phone** (Apple Music, Spotify, etc.). Audio reaches the car over **Bluetooth A2DP**. This app is a head-unit Now Playing / remote-control UI — it does **not** require an Apple Developer account or MusicKit.
 
-**Tabs:** **Playing** (frosted cover Now Playing) and **Settings** (Bluetooth status).
+**UI:** Full-screen **Playing** (frosted cover Now Playing). **Settings** opens from the gear at the top right (Bluetooth status).
 
 **Features (planned):** Session artwork when available, background media notification, translucent floating mini player, optional genre dancing cat (off by default).
 

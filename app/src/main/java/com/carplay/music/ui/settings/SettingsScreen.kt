@@ -1,34 +1,165 @@
 package com.carplay.music.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.carplay.music.data.bluetooth.BluetoothConnectionState
 import com.carplay.music.data.bluetooth.BluetoothDeviceInfo
 import com.carplay.music.data.bluetooth.bannerMessage
+import com.carplay.music.data.bluetooth.isMediaConnected
+import com.carplay.music.ui.theme.CarPillActive
 import com.carplay.music.ui.theme.CarPlayTextStyles
+
+private val PanelShape = RoundedCornerShape(16.dp)
+private val ContentMaxWidth = 920.dp
 
 @Composable
 fun SettingsScreen(
+    bluetoothState: BluetoothConnectionState,
+    onRequestPermission: () -> Unit,
+    onOpenSystemBluetooth: () -> Unit,
+    onRefresh: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(onBack = onBack)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = ContentMaxWidth)
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+        ) {
+            SettingsHeader(onBack = onBack)
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val landscape = maxWidth > maxHeight
+                if (landscape) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        ConnectionPanel(
+                            bluetoothState = bluetoothState,
+                            onRequestPermission = onRequestPermission,
+                            onOpenSystemBluetooth = onOpenSystemBluetooth,
+                            onRefresh = onRefresh,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                        )
+                        DevicesPanel(
+                            bluetoothState = bluetoothState,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        ConnectionPanel(
+                            bluetoothState = bluetoothState,
+                            onRequestPermission = onRequestPermission,
+                            onOpenSystemBluetooth = onOpenSystemBluetooth,
+                            onRefresh = onRefresh,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        DevicesPanel(
+                            bluetoothState = bluetoothState,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsHeader(onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.size(64.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ConnectionPanel(
     bluetoothState: BluetoothConnectionState,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
@@ -37,96 +168,228 @@ fun SettingsScreen(
 ) {
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
+            .clip(PanelShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(CarPillActive),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Bluetooth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Bluetooth",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Uses the phone already paired in system settings",
+                    style = CarPlayTextStyles.artist,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
+        StatusChip(bluetoothState)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (bluetoothState) {
+                BluetoothConnectionState.PermissionRequired -> {
+                    SoftPrimaryButton(
+                        label = "Allow Bluetooth",
+                        onClick = onRequestPermission,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                else -> {
+                    SoftPrimaryButton(
+                        label = "System Bluetooth",
+                        onClick = onOpenSystemBluetooth,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = onRefresh,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text("Refresh")
+            }
+        }
+
+        HelpCopy()
+    }
+}
+
+@Composable
+private fun DevicesPanel(
+    bluetoothState: BluetoothConnectionState,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(PanelShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         Text(
-            text = "Bluetooth",
-            style = MaterialTheme.typography.titleMedium,
+            text = "Paired devices",
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        Text(
-            text = bluetoothState.bannerMessage(),
-            style = CarPlayTextStyles.artist,
-            color = statusColor(bluetoothState),
-        )
-
         when (bluetoothState) {
-            BluetoothConnectionState.PermissionRequired -> {
-                Button(
-                    onClick = onRequestPermission,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                ) {
-                    Text("Allow Bluetooth")
-                }
-            }
-            BluetoothConnectionState.AdapterOff,
-            BluetoothConnectionState.Unsupported,
-            is BluetoothConnectionState.Ready,
-            -> {
-                Button(
-                    onClick = onOpenSystemBluetooth,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                ) {
-                    Text("Open system Bluetooth")
-                }
-            }
-        }
-
-        TextButton(onClick = onRefresh) {
-            Text("Refresh status")
-        }
-
-        if (bluetoothState is BluetoothConnectionState.Ready) {
-            Text(
-                text = if (bluetoothState.pairedDevices.isEmpty()) {
-                    "Paired devices"
+            is BluetoothConnectionState.Ready -> {
+                if (bluetoothState.pairedDevices.isEmpty()) {
+                    EmptyDevicesHint()
                 } else {
-                    "Paired devices (${bluetoothState.pairedDevices.size})"
-                },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-
-            if (bluetoothState.pairedDevices.isEmpty()) {
+                    bluetoothState.pairedDevices.forEach { device ->
+                        PairedDeviceRow(device)
+                    }
+                }
+            }
+            BluetoothConnectionState.PermissionRequired -> {
                 Text(
-                    text = "None yet. Pair your phone in system Bluetooth settings, then enable media audio.",
-                    style = CarPlayTextStyles.time,
+                    text = "Allow Bluetooth access to list paired phones.",
+                    style = CarPlayTextStyles.artist,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                bluetoothState.pairedDevices.forEach { device ->
-                    PairedDeviceRow(device)
-                }
+            }
+            BluetoothConnectionState.AdapterOff -> {
+                Text(
+                    text = "Turn Bluetooth on in system settings to see devices.",
+                    style = CarPlayTextStyles.artist,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            BluetoothConnectionState.Unsupported -> {
+                Text(
+                    text = "Bluetooth is not available on this device.",
+                    style = CarPlayTextStyles.artist,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
+    }
+}
 
+@Composable
+private fun EmptyDevicesHint() {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "Play music on the phone after it is connected. Playing shows a demo track when no phone session is active. Pair here, then control playback from the Playing tab.",
-            style = CarPlayTextStyles.time,
+            text = "No phones paired yet",
+            style = CarPlayTextStyles.songTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = "Open System Bluetooth, pair your phone, and turn on media audio. Then tap Refresh.",
+            style = CarPlayTextStyles.artist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun HelpCopy() {
+    Text(
+        text = "After the phone is connected, play music on the phone. This app remote-controls playback from the Playing screen.",
+        style = CarPlayTextStyles.artist,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SoftPrimaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.White.copy(alpha = 0.14f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
+@Composable
+private fun StatusChip(state: BluetoothConnectionState) {
+    val connected = state.isMediaConnected()
+    val label = state.bannerMessage()
+    val tone = statusColor(state)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.28f))
+            .border(
+                width = 1.dp,
+                color = tone.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(tone),
+        )
+        Text(
+            text = if (connected) "Connected" else "Status",
+            style = MaterialTheme.typography.labelLarge,
+            color = tone,
+        )
+        Text(
+            text = label,
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -137,10 +400,10 @@ private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .background(Color.Black.copy(alpha = 0.28f))
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -152,7 +415,7 @@ private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
             )
             Text(
                 text = device.address,
-                style = CarPlayTextStyles.time,
+                style = CarPlayTextStyles.artist,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -160,9 +423,9 @@ private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
         }
         Text(
             text = if (device.isConnected) "Connected" else "Paired",
-            style = CarPlayTextStyles.time,
+            style = MaterialTheme.typography.labelLarge,
             color = if (device.isConnected) {
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -174,7 +437,7 @@ private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
 private fun statusColor(state: BluetoothConnectionState) = when (state) {
     is BluetoothConnectionState.Ready -> {
         if (state.connectedDevice != null) {
-            MaterialTheme.colorScheme.primary
+            Color(0xFF7DFFB2)
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         }
@@ -182,5 +445,5 @@ private fun statusColor(state: BluetoothConnectionState) = when (state) {
     BluetoothConnectionState.PermissionRequired,
     BluetoothConnectionState.AdapterOff,
     BluetoothConnectionState.Unsupported,
-    -> MaterialTheme.colorScheme.error
+    -> Color(0xFFFF8E8E)
 }

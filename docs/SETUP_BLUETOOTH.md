@@ -41,7 +41,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 
 ## In-app status
 
-Library and Settings show:
+Settings (gear on Playing) shows:
 
 - Bluetooth off / permission needed / unsupported
 - Paired devices

@@ -26,8 +26,8 @@ val CarOnAccent = Color(0xFF0C0E12)
 /** Inactive tracks / outlines. */
 val CarOutline = Color(0x66FFFFFF)
 
-/** Scrim over blurred cover. */
-val CarGlassScrim = Color(0x9907080A)
+/** Scrim over blurred cover — kept light so the wash stays translucent. */
+val CarGlassScrim = Color(0x4D07080A)
 
 /** Frosted pill fill when a toggle is on. */
 val CarPillActive = Color(0x33FFFFFF)

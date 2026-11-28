@@ -16,10 +16,10 @@ data class CoverPalette(
     val ambientBrush: Brush
         get() = Brush.verticalGradient(
             colors = listOf(
-                primary.copy(alpha = 0.85f),
-                secondary.copy(alpha = 0.55f),
-                tertiary.copy(alpha = 0.35f),
-                Color.Black.copy(alpha = 0.9f),
+                primary.copy(alpha = 0.95f),
+                secondary.copy(alpha = 0.75f),
+                tertiary.copy(alpha = 0.55f),
+                Color.Black.copy(alpha = 0.45f),
             ),
         )
 }
@@ -35,8 +35,8 @@ fun coverPaletteFor(track: Track?): CoverPalette {
     val seed = (track.id.hashCode() * 31 + track.title.hashCode()).toUInt()
     val hue = (seed % 360u).toFloat()
     return CoverPalette(
-        primary = Color.hsl(hue, 0.42f, 0.28f),
-        secondary = Color.hsl((hue + 40f) % 360f, 0.36f, 0.18f),
-        tertiary = Color.hsl((hue + 200f) % 360f, 0.30f, 0.12f),
+        primary = Color.hsl(hue, 0.48f, 0.38f),
+        secondary = Color.hsl((hue + 40f) % 360f, 0.40f, 0.26f),
+        tertiary = Color.hsl((hue + 200f) % 360f, 0.34f, 0.18f),
     )
 }
