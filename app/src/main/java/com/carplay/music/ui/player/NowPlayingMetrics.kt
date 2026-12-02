@@ -91,7 +91,8 @@ fun nowPlayingMetrics(maxWidth: Dp, maxHeight: Dp): NowPlayingMetrics {
         transportIcon = if (short) 30.dp else 36.dp,
         playIcon = if (short) 38.dp else 44.dp,
         controlsSpacing = if (short) 2.dp else 4.dp,
-        seekHeight = if (short) 18.dp else 22.dp,
+        // Tall enough for finger scrubbing on HU glass; track/thumb stay visually compact.
+        seekHeight = if (short) 40.dp else 48.dp,
         titleSize = when {
             short -> 20.sp
             coverSize < 180.dp -> 22.sp

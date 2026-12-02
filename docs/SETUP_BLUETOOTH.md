@@ -26,7 +26,7 @@ This app does **not** stream Apple Music (or any service) itself. Your **phone**
 | Floating mini player | Optional “Display over other apps” (off by default) — translucent bar while playing in background |
 | Dancing cat | Optional (Settings / paw icon); genre-based motion on Playing only; default off; milk rest for last ~20s of a track, resumes ~10s into the next |
 | Queue / Up Next | Usually **not** available over Bluetooth |
-| Demo Now Playing | FakePlayer seeds a demo queue when the phone is not media-connected and no media session is active |
+| Idle Now Playing | Empty until the phone publishes a media session (grant media access for title/art) |
 
 ## Permissions
 
@@ -55,7 +55,15 @@ Use **Open system Bluetooth** in Settings to pair. **Refresh status** after conn
 
 ## Emulator
 
-The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Open **Playing** — a demo queue is seeded **paused**; tap play to exercise the UI without a phone.
+The emulator typically has **no** real phone A2DP link. Expect “no paired phones” or adapter quirks. Open **Playing** — idle stays empty until a phone media session appears.
+
+## Apple Music album artwork (AVRCP Cover Art)
+
+Cover art from iPhone over Bluetooth is fetched by the **system AVRCP Controller** (BIP), not by this app. This app only displays art already published in `MediaMetadata`.
+
+- Field proof: Settings → **Dump now-playing metadata** (logcat tag `CarPlayArtProbe`)
+- ADB probe: [`scripts/avrcp_cover_art_probe.sh`](../scripts/avrcp_cover_art_probe.sh)
+- Full investigation / go-no-go: [AVRCP_COVER_ART.md](AVRCP_COVER_ART.md)
 
 ## Troubleshooting
 
@@ -65,5 +73,6 @@ The emulator typically has **no** real phone A2DP link. Expect “no paired phon
 | No sound in car | Confirm phone Bluetooth **Media** is on; restart music app; re-pair |
 | Shows paired but not connected | Reconnect media audio on the phone; pull app to foreground and Refresh |
 | Controls do nothing | Music focused on phone? Some OEMs block AVRCP; try another music app |
-| No title / artwork | Settings → Allow media access |
-| Still shows demo track | Phone media audio not connected — pair/connect, then Refresh |
+| No title / artwork | Settings → Allow media access; then Dump now-playing metadata |
+| Title but no cover | Often OEM stack lacks AVRCP CT Cover Art — see [AVRCP_COVER_ART.md](AVRCP_COVER_ART.md). App also tries shade media-notification icons. |
+| Scrubber snaps back / seek ignored | Many Bluetooth/iPhone links have no absolute AVRCP seek (`ACTION_SEEK_TO`). Play/pause/skip still work. Dump metadata and check `actionsAllowSeek`. |

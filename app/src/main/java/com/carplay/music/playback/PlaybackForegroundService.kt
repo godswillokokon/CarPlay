@@ -48,6 +48,9 @@ class PlaybackForegroundService : Service() {
         controller = PlayerController.get(application)
         ensureChannel()
         mediaSession = MediaSessionCompat(this, SESSION_TAG).apply {
+            // Notification actions use PendingIntents → PlayerController directly.
+            // Do not register as the media-button target or AVRCP keys loop back here.
+            setMediaButtonReceiver(null)
             setCallback(sessionCallback)
             isActive = true
         }

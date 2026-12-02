@@ -1,9 +1,13 @@
 package com.carplay.music.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +30,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.carplay.music.CarPlayMusicApp
+import com.carplay.music.data.bluetooth.MediaSessionArtProbe
 import com.carplay.music.data.bluetooth.NotificationAccess
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.domain.SampleTracks
@@ -65,6 +70,7 @@ fun App(
         var dancingCatEnabled by remember {
             mutableStateOf(dancingCatPrefs.enabled)
         }
+        var artProbeText by remember { mutableStateOf<String?>(null) }
 
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
@@ -165,6 +171,7 @@ fun App(
                     overlayPermissionGranted = overlayPermissionGranted,
                     floatingMiniEnabled = floatingMiniEnabled,
                     dancingCatEnabled = dancingCatEnabled,
+                    artProbeText = artProbeText,
                     onRequestPermission = { requestBluetoothPermission() },
                     onOpenSystemBluetooth = { openSystemBluetooth() },
                     onOpenNotificationAccess = { openNotificationAccess() },
@@ -176,6 +183,22 @@ fun App(
                     onDancingCatEnabledChange = { enabled ->
                         dancingCatPrefs.enabled = enabled
                         dancingCatEnabled = enabled
+                    },
+                    onDumpArtProbe = {
+                        val probe = playerViewModel.artProbe()
+                        val text = probe.format()
+                        artProbeText = text.trimEnd()
+                        Log.i(MediaSessionArtProbe.LOG_TAG, text)
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            as? ClipboardManager
+                        clipboard?.setPrimaryClip(
+                            ClipData.newPlainText("CarPlayArtProbe", text),
+                        )
+                        Toast.makeText(
+                            context,
+                            probe.verdict(),
+                            Toast.LENGTH_LONG,
+                        ).show()
                     },
                     onRefresh = {
                         bluetoothViewModel.refresh()

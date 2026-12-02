@@ -59,12 +59,14 @@ fun SettingsScreen(
     overlayPermissionGranted: Boolean,
     floatingMiniEnabled: Boolean,
     dancingCatEnabled: Boolean,
+    artProbeText: String?,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onFloatingMiniEnabledChange: (Boolean) -> Unit,
     onDancingCatEnabledChange: (Boolean) -> Unit,
+    onDumpArtProbe: () -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,12 +103,14 @@ fun SettingsScreen(
                             overlayPermissionGranted = overlayPermissionGranted,
                             floatingMiniEnabled = floatingMiniEnabled,
                             dancingCatEnabled = dancingCatEnabled,
+                            artProbeText = artProbeText,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
                             onOpenOverlayPermission = onOpenOverlayPermission,
                             onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
                             onDancingCatEnabledChange = onDancingCatEnabledChange,
+                            onDumpArtProbe = onDumpArtProbe,
                             onRefresh = onRefresh,
                             modifier = Modifier
                                 .weight(1f)
@@ -115,6 +119,7 @@ fun SettingsScreen(
                         )
                         DevicesPanel(
                             bluetoothState = bluetoothState,
+                            onOpenSystemBluetooth = onOpenSystemBluetooth,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -134,17 +139,20 @@ fun SettingsScreen(
                             overlayPermissionGranted = overlayPermissionGranted,
                             floatingMiniEnabled = floatingMiniEnabled,
                             dancingCatEnabled = dancingCatEnabled,
+                            artProbeText = artProbeText,
                             onRequestPermission = onRequestPermission,
                             onOpenSystemBluetooth = onOpenSystemBluetooth,
                             onOpenNotificationAccess = onOpenNotificationAccess,
                             onOpenOverlayPermission = onOpenOverlayPermission,
                             onFloatingMiniEnabledChange = onFloatingMiniEnabledChange,
                             onDancingCatEnabledChange = onDancingCatEnabledChange,
+                            onDumpArtProbe = onDumpArtProbe,
                             onRefresh = onRefresh,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         DevicesPanel(
                             bluetoothState = bluetoothState,
+                            onOpenSystemBluetooth = onOpenSystemBluetooth,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -189,12 +197,14 @@ private fun ConnectionPanel(
     overlayPermissionGranted: Boolean,
     floatingMiniEnabled: Boolean,
     dancingCatEnabled: Boolean,
+    artProbeText: String?,
     onRequestPermission: () -> Unit,
     onOpenSystemBluetooth: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onFloatingMiniEnabledChange: (Boolean) -> Unit,
     onDancingCatEnabledChange: (Boolean) -> Unit,
+    onDumpArtProbe: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -230,7 +240,7 @@ private fun ConnectionPanel(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Uses the phone already paired in system settings",
+                    text = "Pair or forget phones in system Bluetooth, then Refresh",
                     style = CarPlayTextStyles.artist,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -253,7 +263,7 @@ private fun ConnectionPanel(
                 }
                 else -> {
                     SoftPrimaryButton(
-                        label = "System Bluetooth",
+                        label = "Pair / manage",
                         onClick = onOpenSystemBluetooth,
                         modifier = Modifier.weight(1f),
                     )
@@ -355,6 +365,32 @@ private fun ConnectionPanel(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        SoftPrimaryButton(
+            label = "Dump now-playing metadata",
+            onClick = onDumpArtProbe,
+            modifier = Modifier.fillMaxWidth(),
+            emphasized = true,
+        )
+
+        Text(
+            text = "Copies MediaMetadata art keys to the clipboard and logcat (tag CarPlayArtProbe). Use while Apple Music is playing to see if the system Bluetooth stack published cover art.",
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (!artProbeText.isNullOrBlank()) {
+            Text(
+                text = artProbeText,
+                style = CarPlayTextStyles.time,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(12.dp),
+            )
+        }
+
         HelpCopy()
     }
 }
@@ -362,6 +398,7 @@ private fun ConnectionPanel(
 @Composable
 private fun DevicesPanel(
     bluetoothState: BluetoothConnectionState,
+    onOpenSystemBluetooth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -377,13 +414,22 @@ private fun DevicesPanel(
             color = MaterialTheme.colorScheme.onSurface,
         )
 
+        Text(
+            text = "Pair a new phone or forget one in system Bluetooth. This list refreshes when you return.",
+            style = CarPlayTextStyles.artist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         when (bluetoothState) {
             is BluetoothConnectionState.Ready -> {
                 if (bluetoothState.pairedDevices.isEmpty()) {
-                    EmptyDevicesHint()
+                    EmptyDevicesHint(onOpenSystemBluetooth)
                 } else {
                     bluetoothState.pairedDevices.forEach { device ->
-                        PairedDeviceRow(device)
+                        PairedDeviceRow(
+                            device = device,
+                            onManage = onOpenSystemBluetooth,
+                        )
                     }
                 }
             }
@@ -395,10 +441,10 @@ private fun DevicesPanel(
                 )
             }
             BluetoothConnectionState.AdapterOff -> {
-                Text(
-                    text = "Turn Bluetooth on in system settings to see devices.",
-                    style = CarPlayTextStyles.artist,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                SoftPrimaryButton(
+                    label = "Turn on Bluetooth",
+                    onClick = onOpenSystemBluetooth,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             BluetoothConnectionState.Unsupported -> {
@@ -413,17 +459,22 @@ private fun DevicesPanel(
 }
 
 @Composable
-private fun EmptyDevicesHint() {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun EmptyDevicesHint(onOpenSystemBluetooth: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "No phones paired yet",
             style = CarPlayTextStyles.songTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "Open System Bluetooth, pair your phone, and turn on media audio. Then tap Refresh.",
+            text = "Open system Bluetooth, pair your phone, enable media audio, then tap Refresh.",
             style = CarPlayTextStyles.artist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SoftPrimaryButton(
+            label = "Pair a phone",
+            onClick = onOpenSystemBluetooth,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -431,7 +482,7 @@ private fun EmptyDevicesHint() {
 @Composable
 private fun HelpCopy() {
     Text(
-        text = "Pair once in system Bluetooth (media audio on). Play on the phone — this app remotes transport from Playing. If permission is denied or nothing is paired, use the demo track until a phone connects.",
+        text = "Pair or unpair in system Bluetooth (media audio on). Play on the phone — this app remotes transport, title, and cover from Playing. Grant media access for artwork. Transport still works without it on many units.",
         style = CarPlayTextStyles.artist,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -508,13 +559,16 @@ private fun StatusChip(state: BluetoothConnectionState) {
 }
 
 @Composable
-private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
+private fun PairedDeviceRow(
+    device: BluetoothDeviceInfo,
+    onManage: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Color.Black.copy(alpha = 0.28f))
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -527,22 +581,29 @@ private fun PairedDeviceRow(device: BluetoothDeviceInfo) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = device.address,
+                text = if (device.isConnected) {
+                    "Connected · ${device.address}"
+                } else {
+                    "Paired · tap Manage to forget"
+                },
                 style = CarPlayTextStyles.artist,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = if (device.isConnected) "Connected" else "Paired",
-            style = MaterialTheme.typography.labelLarge,
-            color = if (device.isConnected) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
+        OutlinedButton(
+            onClick = onManage,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) {
+            Text(
+                text = "Manage",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

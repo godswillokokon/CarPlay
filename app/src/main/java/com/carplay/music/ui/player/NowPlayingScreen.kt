@@ -415,21 +415,20 @@ private fun MetadataBlock(
 
     val title = when {
         track == null -> "Nothing playing"
-        state.isBluetooth && !state.sessionActive -> track.title.ifBlank { "Bluetooth audio" }
         else -> track.title
     }
     val artist = when {
-        track == null -> ""
-        state.isBluetooth && !state.sessionActive ->
-            "Play on your phone — title & art need media access"
+        track == null && state.isBluetooth ->
+            "Play on your phone — grant media access in Settings for title & cover"
+        track == null -> "Connect a phone over Bluetooth media audio"
         else -> track.artist
     }
     val statusHint = when {
-        track == null && !state.isBluetooth ->
-            "Demo idle — connect phone media audio for Bluetooth control"
         track != null && state.isBluetooth && state.sessionActive &&
             track.album.isBlank() && track.title == "Bluetooth audio" ->
             "Session active but metadata missing — common on some head units"
+        track != null && state.isBluetooth && state.sessionActive && state.artwork == null ->
+            "Cover not provided by the phone session"
         else -> null
     }
 
@@ -509,7 +508,8 @@ private fun PlaybackControls(
             durationMs = state.durationMs,
             seekHeight = metrics.seekHeight,
             onSeek = onSeek,
-            enabled = track != null && state.seekEnabled && state.durationMs > 0L,
+            enabled = track != null && state.durationMs > 0L &&
+                (state.seekEnabled || state.sessionActive),
         )
     }
 }
@@ -524,6 +524,7 @@ private fun SeekSection(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
+    val interactionSource = remember { MutableInteractionSource() }
 
     val sliderValue = if (dragging) {
         dragValue
@@ -554,9 +555,11 @@ private fun SeekSection(
                 dragging = false
             },
             enabled = enabled,
+            interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(seekHeight),
+                .height(seekHeight)
+                .semantics { contentDescription = "Seek" },
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
                 activeTrackColor = Color.White.copy(alpha = 0.92f),

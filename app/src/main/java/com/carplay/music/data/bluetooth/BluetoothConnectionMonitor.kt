@@ -141,34 +141,39 @@ class BluetoothConnectionMonitor(
             return BluetoothConnectionState.PermissionRequired
         }
 
-        val adapter = bluetoothManager.adapter
-            ?: return BluetoothConnectionState.Unsupported
-        if (!adapter.isEnabled) {
-            return BluetoothConnectionState.AdapterOff
-        }
-
-        val a2dpAddresses = connectedA2dpAddresses()
-        val paired = adapter.bondedDevices.orEmpty().map { device ->
-            val address = device.address.orEmpty()
-            BluetoothDeviceInfo(
-                name = device.friendlyName(),
-                address = address,
-                isConnected = address in a2dpAddresses || address in aclConnectedAddresses,
-            )
-        }.sortedWith(
-            compareByDescending<BluetoothDeviceInfo> { it.isConnected }
-                .thenBy { it.name.lowercase() },
-        )
-
-        val connected = paired.firstOrNull { it.isConnected }
-            ?: a2dpAddresses.firstOrNull()?.let { address ->
-                BluetoothDeviceInfo(name = address, address = address, isConnected = true)
+        return runCatching {
+            val adapter = bluetoothManager.adapter
+                ?: return@runCatching BluetoothConnectionState.Unsupported
+            val enabled = runCatching { adapter.isEnabled }.getOrDefault(false)
+            if (!enabled) {
+                return@runCatching BluetoothConnectionState.AdapterOff
             }
 
-        return BluetoothConnectionState.Ready(
-            pairedDevices = paired,
-            connectedDevice = connected,
-        )
+            val a2dpAddresses = connectedA2dpAddresses()
+            // OEM stacks often SecurityException on bondedDevices even after a soft grant.
+            val bonded = runCatching { adapter.bondedDevices }.getOrNull().orEmpty()
+            val paired = bonded.map { device ->
+                val address = device.address.orEmpty()
+                BluetoothDeviceInfo(
+                    name = device.friendlyName(),
+                    address = address,
+                    isConnected = address in a2dpAddresses || address in aclConnectedAddresses,
+                )
+            }.sortedWith(
+                compareByDescending<BluetoothDeviceInfo> { it.isConnected }
+                    .thenBy { it.name.lowercase() },
+            )
+
+            val connected = paired.firstOrNull { it.isConnected }
+                ?: a2dpAddresses.firstOrNull()?.let { address ->
+                    BluetoothDeviceInfo(name = address, address = address, isConnected = true)
+                }
+
+            BluetoothConnectionState.Ready(
+                pairedDevices = paired,
+                connectedDevice = connected,
+            )
+        }.getOrDefault(BluetoothConnectionState.Unsupported)
     }
 
     @SuppressLint("MissingPermission")

@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,7 +66,29 @@ class BluetoothRemotePlayerTest {
     }
 
     @Test
-    fun transport_dispatchesMediaKeys() = runTest {
+    fun transport_usesSessionControlsWhenAvailable() = runTest {
+        val sessions = FakeRemoteSessionSource(
+            RemotePlaybackSnapshot(sessionActive = true, isPlaying = false),
+            handleTransport = true,
+        )
+        val keys = RecordingMediaKeyDispatcher()
+        val player = player(this, keys, sessions)
+        player.start()
+        runCurrent()
+
+        player.play()
+        player.pause()
+        player.skipNext()
+        player.skipPrevious()
+
+        assertEquals(listOf("play", "pause", "next", "previous"), sessions.transportCalls)
+        assertEquals(emptyList<Int>(), keys.codes)
+
+        player.release()
+    }
+
+    @Test
+    fun transport_fallsBackToMediaKeysWithoutController() = runTest {
         val keys = RecordingMediaKeyDispatcher()
         val player = player(this, keys)
         player.start()
@@ -91,36 +114,65 @@ class BluetoothRemotePlayerTest {
     }
 
     @Test
-    fun seekTo_onlyWhenSessionAllows() = runTest {
+    fun seekTo_whenDurationKnown_updatesOptimisticallyAndDispatches() = runTest {
         val sessions = FakeRemoteSessionSource(
-            RemotePlaybackSnapshot(canSeek = false, durationMs = 1000L, sessionActive = true),
-        )
-        val player = player(this, sessions = sessions)
-        player.start()
-        runCurrent()
-
-        player.seekTo(500L)
-        assertEquals(emptyList<Long>(), sessions.seekCalls)
-
-        sessions.emit(
             RemotePlaybackSnapshot(
-                canSeek = true,
+                title = "Song",
+                canSeek = false,
                 durationMs = 1000L,
                 positionMs = 0L,
                 sessionActive = true,
             ),
         )
+        val player = player(this, sessions = sessions)
+        player.start()
         runCurrent()
         advanceUntilIdle()
 
+        assertTrue(player.state.value.seekEnabled)
+
         player.seekTo(500L)
         assertEquals(listOf(500L), sessions.seekCalls)
+        assertEquals(500L, player.state.value.positionMs)
+
+        // Stale remote position must not snap the scrubber back while seek is pending.
+        sessions.emit(
+            RemotePlaybackSnapshot(
+                title = "Song",
+                durationMs = 1000L,
+                positionMs = 100L,
+                sessionActive = true,
+            ),
+        )
+        runCurrent()
+        assertEquals(500L, player.state.value.positionMs)
 
         player.release()
     }
 
     @Test
-    fun inactiveSession_keepsTransportPlaceholderWithoutSeek() = runTest {
+    fun seekTo_ignoredWithoutDuration() = runTest {
+        val sessions = FakeRemoteSessionSource(
+            RemotePlaybackSnapshot(
+                title = "Live",
+                durationMs = 0L,
+                sessionActive = true,
+            ),
+        )
+        val player = player(this, sessions = sessions)
+        player.start()
+        runCurrent()
+        advanceUntilIdle()
+
+        assertFalse(player.state.value.seekEnabled)
+        player.seekTo(500L)
+        assertEquals(emptyList<Long>(), sessions.seekCalls)
+
+        player.release()
+    }
+
+    @Test
+    fun inactiveSession_clearsTrackForEmptyIdle() = runTest {
         val player = player(
             this,
             sessions = FakeRemoteSessionSource(RemotePlaybackSnapshot(sessionActive = false)),
@@ -132,7 +184,7 @@ class BluetoothRemotePlayerTest {
         val state = player.state.value
         assertTrue(state.isBluetooth)
         assertFalse(state.sessionActive)
-        assertEquals("Bluetooth audio", state.currentTrack?.title)
+        assertNull(state.currentTrack)
         assertFalse(state.seekEnabled)
         assertEquals(0L, state.positionMs)
 
@@ -167,10 +219,12 @@ class BluetoothRemotePlayerTest {
 
     private class FakeRemoteSessionSource(
         initial: RemotePlaybackSnapshot = RemotePlaybackSnapshot(),
+        private val handleTransport: Boolean = false,
     ) : RemoteSessionSource {
         private val _snapshot = MutableStateFlow(initial)
         override val snapshot: StateFlow<RemotePlaybackSnapshot> = _snapshot
         val seekCalls = mutableListOf<Long>()
+        val transportCalls = mutableListOf<String>()
         var started = false
             private set
 
@@ -182,8 +236,42 @@ class BluetoothRemotePlayerTest {
             started = false
         }
 
+        override fun refresh() {
+            // no-op in tests
+        }
+
         override fun seekTo(positionMs: Long) {
             seekCalls += positionMs
+        }
+
+        override fun play(): Boolean {
+            if (!handleTransport) return false
+            transportCalls += "play"
+            return true
+        }
+
+        override fun pause(): Boolean {
+            if (!handleTransport) return false
+            transportCalls += "pause"
+            return true
+        }
+
+        override fun togglePlayPause(): Boolean {
+            if (!handleTransport) return false
+            transportCalls += "toggle"
+            return true
+        }
+
+        override fun skipNext(): Boolean {
+            if (!handleTransport) return false
+            transportCalls += "next"
+            return true
+        }
+
+        override fun skipPrevious(): Boolean {
+            if (!handleTransport) return false
+            transportCalls += "previous"
+            return true
         }
 
         fun emit(snapshot: RemotePlaybackSnapshot) {

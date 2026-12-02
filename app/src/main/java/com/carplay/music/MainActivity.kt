@@ -10,8 +10,11 @@ import com.carplay.music.ui.App
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        enableEdgeToEdge()
+        // Some head-unit ROMs throw on edge-to-edge / inset APIs — never block launch.
+        runCatching {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            enableEdgeToEdge()
+        }
         setContent {
             App()
         }

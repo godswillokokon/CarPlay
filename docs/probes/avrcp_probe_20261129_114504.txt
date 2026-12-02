@@ -1,0 +1,1113 @@
+AVRCP Cover Art probe
+stamp=20261129_114504
+adb=adb -s emulator-5554
+
+=== devices ===
+List of devices attached
+emulator-5554          device product:sdk_gcar_arm64 model:Android_Automotive_SDK_for_arm64 device:emulator_car64_arm64 transport_id:1
+
+
+=== build / model ===
+
+### shell getprop ro.product.model
+Android Automotive SDK for arm64
+
+### shell getprop ro.build.display.id
+sdk_gcar_arm64-userdebug 13 TEA1.250515.001 13505934 dev-keys
+
+### shell getprop ro.build.version.release
+13
+
+### shell getprop ro.build.version.security_patch
+2024-07-01
+
+### shell getprop ro.product.cpu.abi
+arm64-v8a
+
+=== bluetooth / avrcp props ===
+
+### shell getprop | grep -iE 'bluetooth|avrcp|fluoride|bt_' || true
+[bluetooth.device.class_of_device]: [90,2,12]
+[bluetooth.profile.a2dp.sink.enabled]: [true]
+[bluetooth.profile.a2dp.source.enabled]: [true]
+[bluetooth.profile.avrcp.controller.enabled]: [true]
+[bluetooth.profile.avrcp.target.enabled]: [true]
+[bluetooth.profile.bap.broadcast.assist.enabled]: [true]
+[bluetooth.profile.bap.unicast.client.enabled]: [true]
+[bluetooth.profile.bas.client.enabled]: [true]
+[bluetooth.profile.ccp.server.enabled]: [true]
+[bluetooth.profile.csip.set_coordinator.enabled]: [true]
+[bluetooth.profile.gatt.enabled]: [true]
+[bluetooth.profile.hap.client.enabled]: [true]
+[bluetooth.profile.hfp.ag.enabled]: [true]
+[bluetooth.profile.hfp.hf.enabled]: [true]
+[bluetooth.profile.hid.device.enabled]: [true]
+[bluetooth.profile.hid.host.enabled]: [true]
+[bluetooth.profile.map.client.enabled]: [true]
+[bluetooth.profile.map.server.enabled]: [true]
+[bluetooth.profile.mcp.server.enabled]: [true]
+[bluetooth.profile.opp.enabled]: [true]
+[bluetooth.profile.pan.nap.enabled]: [true]
+[bluetooth.profile.pan.panu.enabled]: [true]
+[bluetooth.profile.pbap.client.enabled]: [true]
+[bluetooth.profile.pbap.server.enabled]: [true]
+[bluetooth.profile.vcp.controller.enabled]: [true]
+[cache_key.bluetooth.bluetooth_adapter_get_connection_state]: [3981716263956279508]
+[cache_key.bluetooth.bluetooth_adapter_get_profile_connection_state]: [3981716263956279509]
+[cache_key.bluetooth.bluetooth_adapter_get_state]: [3981716263956279510]
+[cache_key.bluetooth.bluetooth_adapter_is_offloaded_filtering_supported]: [3981716263956279504]
+[cache_key.bluetooth.bluetooth_device_get_bond_state]: [3981716263956279501]
+[cache_key.bluetooth.bluetooth_map_get_connection_state]: [3981716263956279507]
+[cache_key.bluetooth.bluetooth_sap_get_connection_state]: [3981716263956279503]
+[init.svc.bt_vhci_forwarder]: [running]
+[vendor.qemu.vport.bluetooth]: [/dev/vport8p2]
+
+### shell settings get global bluetooth_avrcp_version
+null
+
+### shell getprop persist.bluetooth.avrcpversion
+
+
+### shell getprop persist.sys.bluetooth.avrcpversion
+
+
+### shell getprop persist.bluetooth.avrcp.version
+
+
+=== bluetooth packages ===
+
+### shell pm list packages | grep -iE 'bt|bluetooth|music' || true
+package:com.android.bluetoothmidiservice
+package:com.carplay.music.debug
+package:com.android.musicfx
+package:com.android.bluetooth
+package:com.carplay.music
+package:com.google.android.bluetooth
+
+### shell pm path com.android.bluetooth
+package:/system/app/GoogleBluetoothLegacyMigration/GoogleBluetoothLegacyMigration.apk
+
+### shell pm path com.google.android.bluetooth
+package:/apex/com.android.btservices/app/BluetoothGoogle@TEA1.250515.001/BluetoothGoogle.apk
+
+### shell dumpsys package com.android.bluetooth | head -40
+Domain verification status:
+
+Registered ContentProviders:
+  com.android.bluetooth/com.google.android.bluetooth.BluetoothLegacyMigration:
+    Provider{8a7d285 com.android.bluetooth/com.google.android.bluetooth.BluetoothLegacyMigration}
+
+ContentProvider Authorities:
+  [bluetooth_legacy.provider]:
+    Provider{8a7d285 com.android.bluetooth/com.google.android.bluetooth.BluetoothLegacyMigration}
+      applicationInfo=ApplicationInfo{f47cf70 com.android.bluetooth}
+
+Key Set Manager:
+  [com.android.bluetooth]
+      Signing KeySets: 9
+
+Packages:
+  Package [com.android.bluetooth] (ea81e19):
+    userId=1002
+    sharedUser=SharedUserSetting{77f710b android.uid.bluetooth/1002}
+    pkg=Package{f36abe8 com.android.bluetooth}
+    codePath=/system/app/GoogleBluetoothLegacyMigration
+    resourcePath=/system/app/GoogleBluetoothLegacyMigration
+    legacyNativeLibraryDir=/system/app/GoogleBluetoothLegacyMigration/lib
+    extractNativeLibs=true
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=33 minSdk=33 targetSdk=33
+    minExtensionVersions=[]
+    versionName=13
+    usesNonSdkApi=true
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVILEGED PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    dataDir=/data/user/0/com.android.bluetooth
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2025-05-16 05:10:51
+    lastUpdateTime=2025-05-16 05:10:51
+Failed to write while dumping service package: Broken pipe
+
+### shell dumpsys package com.google.android.bluetooth | head -40
+Activity Resolver Table:
+  Full MIME Types:
+      x-mixmedia/*:
+        159d07a com.google.android.bluetooth/com.android.bluetooth.opp.BluetoothOppLauncherActivity filter a4ffc88
+          Action: "android.intent.action.SEND_MULTIPLE"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "x-mixmedia"
+          StaticType: "text/x-vcard"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      application/x-hwp:
+        159d07a com.google.android.bluetooth/com.android.bluetooth.opp.BluetoothOppLauncherActivity filter 91f202b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+          StaticType: "audio"
+          StaticType: "text/x-vcard"
+          StaticType: "text/x-vcalendar"
+          StaticType: "text/calendar"
+          StaticType: "text/plain"
+          StaticType: "text/html"
+          StaticType: "text/xml"
+          StaticType: "application/zip"
+          StaticType: "application/vnd.ms-excel"
+          StaticType: "application/msword"
+          StaticType: "application/vnd.ms-powerpoint"
+          StaticType: "application/pdf"
+          StaticType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          StaticType: "application/x-hwp"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      application/pdf:
+        159d07a com.google.android.bluetooth/com.android.bluetooth.opp.BluetoothOppLauncherActivity filter 91f202b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "image"
+          StaticType: "video"
+Failed to write while dumping service package: Broken pipe
+
+=== bluetooth_manager (avrcp/cover/bip) ===
+
+### shell dumpsys bluetooth_manager | grep -iE 'avrcp|cover|bip|psm|feature|Artwork' || true
+  Discovering: false
+  DiscoveryEndMs: 0
+  AvrcpTargetService
+  AvrcpControllerService
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+Profile: AvrcpTargetService:
+  AVRCP version: Invalid
+  AvrcpVolumeManager:
+Profile: AvrcpControllerService
+  Cover Artwork Enabled: True
+  CoverArtManager:
+  CoverArtStorage:
+AVRCP Native State:
+AVRCP Target Native Service: 0 devices
+    btm_dm_flush_discovery_queue_on_search_cancel_is_enabled: false,
+    extended_lmp_features_array: [
+    le_local_supported_features: 70514773080575,
+
+### shell dumpsys bluetooth_manager
+Bluetooth Status
+  enabled: true
+  state: ON
+  address: BB:BB:BB:00:00:07
+  name: Android Automotive SDK for arm6
+  time since enabled: 09:21:28.585
+
+Enable log:
+  11-28 11:23:23  Enabled  due to SYSTEM_BOOT by android
+
+Bluetooth crashed 0 times
+
+0 BLE apps registered
+
+BluetoothManagerService:
+  mEnable:true
+  mQuietEnable:false
+  mEnableExternal:true
+  mQuietEnableExternal:false
+
+
+AdapterProperties
+  Name: Android Automotive SDK for arm6
+  Address: BB:BB:BB:00:00:07
+  BluetoothClass: null
+  ScanMode: SCAN_MODE_CONNECTABLE
+  ConnectionState: STATE_DISCONNECTED
+  State: ON
+  MaxConnectedAudioDevices: 5
+  A2dpOffloadEnabled: false
+  Discovering: false
+  DiscoveryEndMs: 0
+  Bonded devices:
+
+  Scan Mode Changes:
+    11-28 11:23:27.574 (uid/pid=1001002/1823) SCAN_MODE_CONNECTABLE
+mSnoopLogSettingAtEnable = empty
+mDefaultSnoopLogSettingAtEnable = null
+
+Enabled Profile Services:
+  A2dpService
+  A2dpSinkService
+  AvrcpTargetService
+  AvrcpControllerService
+  BatteryService
+  HapClientService
+  HeadsetService
+  HeadsetClientService
+  HidDeviceService
+  HidHostService
+  GattService
+  TbsService
+  BluetoothMapService
+  MapClientService
+  BluetoothOppService
+  PanService
+  BluetoothPbapService
+  PbapClientService
+
+AdapterState:
+ total records=4
+ rec[0]: time=11-28 11:23:25.398 processed=OffState org=OffState dest=TurningBleOnState what=3(0x3) BLE_TURN_ON
+ rec[1]: time=11-28 11:23:26.354 processed=TurningBleOnState org=TurningBleOnState dest=BleOnState what=7(0x7) BLE_STARTED
+ rec[2]: time=11-28 11:23:26.369 processed=BleOnState org=BleOnState dest=TurningOnState what=1(0x1) USER_TURN_ON
+ rec[3]: time=11-28 11:23:27.603 processed=TurningOnState org=TurningOnState dest=OnState what=5(0x5) BREDR_STARTED
+curState=OnState
+
+SilenceDeviceManager:
+  Address            | Is silenced?
+
+BluetoothDatabase:
+  Metadata Changes:
+
+Metadata:
+
+Profile: GattService
+  mAdvertisingServiceUuids:
+  mMaxScanFilters: 0
+
+Registered App
+  Scanner:
+  Client:
+  Server:
+      app_if: 6, appName: android.uid.bluetooth:1002
+
+
+GATT Scanner Map
+  Entries: 0
+
+GATT Advertiser Map
+
+GATT Client Map
+  Entries: 0
+
+GATT Server Map
+  Entries: 1
+
+  android.uid.bluetooth:1002 (Registered)
+  LE scans (started/stopped)                                  : 0 / 0
+  Scan time in ms (active/suspend/total)                      : 0 / 0 / 0
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Score                                                       : 0
+  Total number of results                                     : 0
+  Application ID                     : 6
+  UUID                               : f122b8ee-ed00-4a5f-8f56-431b4a096db3
+  Connections: 0
+
+GATT Handle Map
+  Entries: 24
+  Requests: 0
+  6: [90] Service 0000184c-0000-1000-8000-00805f9b34fb, started true
+  6: [92]   Characteristic 00002bb3-0000-1000-8000-00805f9b34fb
+  6: [93]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [95]   Characteristic 00002bb4-0000-1000-8000-00805f9b34fb
+  6: [97]   Characteristic 00002bb5-0000-1000-8000-00805f9b34fb
+  6: [98]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [100]   Characteristic 00002bb6-0000-1000-8000-00805f9b34fb
+  6: [101]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [103]   Characteristic 00002bb9-0000-1000-8000-00805f9b34fb
+  6: [104]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [106]   Characteristic 00002bba-0000-1000-8000-00805f9b34fb
+  6: [108]   Characteristic 00002bbb-0000-1000-8000-00805f9b34fb
+  6: [109]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [111]   Characteristic 00002bbd-0000-1000-8000-00805f9b34fb
+  6: [112]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [114]   Characteristic 00002bbe-0000-1000-8000-00805f9b34fb
+  6: [115]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [117]   Characteristic 00002bbf-0000-1000-8000-00805f9b34fb
+  6: [119]   Characteristic 00002bc0-0000-1000-8000-00805f9b34fb
+  6: [120]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [122]   Characteristic 00002bc1-0000-1000-8000-00805f9b34fb
+  6: [123]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [125]   Characteristic 00002bc2-0000-1000-8000-00805f9b34fb
+  6: [126]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+
+Profile: A2dpService
+  mActiveDevice: null
+  mMaxConnectedAudioDevices: 5
+  codecConfigPriorities:
+    SBC: 1001
+    AAC: 2001
+    aptX: 3001
+    aptX HD: 4001
+    LDAC: 5001
+    Opus: 7001
+  mA2dpOffloadEnabled: false
+
+Profile: A2dpSinkService
+  Active Device = null
+  Max Connected Devices = 5
+  Devices Tracked = 0
+
+Profile: AvrcpTargetService:
+  AVRCP version: Invalid
+  List of MediaControllers: size=2
+    Media Player 2: com.carplay.music
+    MediaController (com.carplay.music@e635b3e) Neon Highways, Night Driver, After Dark
+    Current Data:
+      Song: { mediaId="currsong" title="Neon Highways" artist="Night Driver" album="After Dark" duration=210000 trackPosition=1/1 image=null }
+      PlayState: null
+      Queue: size=0
+    BTAudio Playback State change Event:
+  
+    Media Player 3: com.carplay.music.debug
+    MediaController (com.carplay.music.debug@60eed9f) Harbor Lights, Soft Radar, Quiet Hours
+    Current Data:
+      Song: { mediaId="currsong" title="Not Provided" artist="" album="" duration=0 trackPosition=1/1 image=null }
+      PlayState: null
+      Queue: size=0
+    BTAudio Playback State change Event:
+  
+  List of Browsers: size=1
+    Browsable Package Name: com.android.car.media.localmediaplayer
+       Cached Media ID's: "__ROOT__", 
+  
+  BTAudio Active Player Events:
+  
+  BTAudio Audio Playback State Events:
+  
+  BTAudio Media Key Events:
+  
+  AvrcpVolumeManager:
+    mCurrentDevice: null
+    Current System Volume: 15
+    Device Volume Memory Map:
+      Device Address    : Device Name    : Vol : AbsVol
+    BTAudio Volume Events:
+
+Profile: AvrcpControllerService
+  Devices Tracked = 0
+  Active Device = null
+
+  sBrowseTree: Size: 2
+  Cover Artwork Enabled: True
+  CoverArtManager:
+    Download Scheme: thumbnail
+  CoverArtStorage:
+
+  BluetoothMediaBrowserService:
+    track=null
+    playbackState=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=19047, actions=0, error code=0, error message=Bluetooth audio disconnected, custom actions=[], active item id=-1}
+    queue=[]
+    internal_queue=[]
+
+Profile: BatteryService
+
+Profile: HapClientService
+
+Profile: HeadsetService
+  mMaxHeadsetConnections: 5
+  DefaultMaxHeadsetConnections: 5
+  mActiveDevice: null
+  isInbandRingingEnabled: true
+  isInbandRingingSupported: true
+  mInbandRingingRuntimeDisable: false
+  mAudioRouteAllowed: true
+  mVoiceRecognitionStarted: false
+  mVoiceRecognitionTimeoutEvent: null
+  mVirtualCallStarted: false
+  mDialingOutTimeoutEvent: null
+  mForceScoAudio: false
+  mCreated: true
+  mStarted: true
+  AudioManager.isBluetoothScoOn(): false
+  Telecom.isInCall(): false
+  Telecom.isRinging(): false
+
+Profile: HeadsetClientService
+
+  HfpClientConnectionService:
+    Devices:
+
+Profile: HidDeviceService
+
+Profile: HidHostService
+  mTargetDevice: null
+  mInputDevices:
+
+Profile: TbsService
+
+Profile: BluetoothMapService
+  mRemoteDevice: null
+  sRemoteDeviceName: null
+  mState: 0
+  mAppObserver: com.android.bluetooth.map.BluetoothMapAppObserver@8bbceec
+  mIsWaitingAuthorization: false
+  mRemoveTimeoutMsg: false
+  mPermission: 0
+  mAccountChanged: false
+  mBluetoothMnsObexClient: null
+  mMasInstanceMap:
+    null : MasId: 0 Uri:null SMS/MMS:true
+  mEnabledAccounts:
+
+Profile: MapClientService
+
+Profile: BluetoothOppService
+
+Profile: PanService
+  mMaxPanDevices: 5
+  mPanIfName: bt-pan
+  mTetherOn: false
+  mPanDevices:
+
+Profile: BluetoothPbapService
+
+Profile: PbapClientService
+  isAuthServiceReady: true
+
+Connection Events:
+  None
+
+Bond Events: 
+  Total Number of events: 0
+
+Link Key Types:
+
+AVRCP Native State:
+  Devices (0 / 5):
+
+A2DP State:
+  TxQueue:
+  Counts (enqueue/dequeue/readbuf)                        : 0 / 0 / 0
+  Last update time ago in ms (enqueue/dequeue/readbuf)    : 0 / 0 / 0
+  Frames per packet (total/max/ave)                       : 0 / 0 / 0
+  Counts (flushed/dropped/dropouts)                       : 0 / 0 / 0
+  Counts (max dropped)                                    : 0
+  Last update time ago in ms (flushed/dropped)            : 0 / 0
+  Counts (underflow)                                      : 0
+  Bytes (underflow)                                       : 0
+  Last update time ago in ms (underflow)                  : 0
+  Enqueue deviation counts (overdue/premature)            : 0 / 0
+  Enqueue overdue scheduling time in ms (total/max/ave)   : 0 / 0 / 0
+  Enqueue premature scheduling time in ms (total/max/ave) : 0 / 0 / 0
+  Dequeue deviation counts (overdue/premature)            : 0 / 0
+  Dequeue overdue scheduling time in ms (total/max/ave)   : 0 / 0 / 0
+  Dequeue premature scheduling time in ms (total/max/ave) : 0 / 0 / 0
+
+A2DP Source State: Enabled
+  Active peer: 00:00:00:00:00:00
+
+A2DP Sink State: Enabled
+  Active peer: 00:00:00:00:00:00
+  Peers:
+
+Socket Events: 
+  Time        	Address          	State             	Role
+  11:23:27.052	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.052	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.052	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.052	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.102	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.102	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.102	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.102	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.425	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.426	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.427	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.428	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.714	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.715	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.716	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+  11:23:27.716	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN
+
+
+AVRCP Target Native Service: 0 devices
+
+Bluetooth Config:
+  Config Source: Not loaded
+  Devices loaded: 0
+  File created/tagged: 
+  File source: Empty
+
+Bluetooth HF Client BTA Statistics
+
+Bluetooth Wakelock Statistics:
+  Is acquired                    : false
+  Acquired/released count        : 1 / 1
+  Acquired/released error count  : 0 / 0
+  Last acquire/release error code: 0 / 0
+  Last acquired time (ms)        : 4
+  Acquired time min/max/avg (ms) : 4 / 4 / 4
+  Total acquired time (ms)       : 4
+  Total run time (ms)            : 33686009
+
+Bluetooth Memory Allocation Statistics:
+  Total allocated/free/used counts : 906 / 254 / 652
+  Total allocated/free/used octets : 158875 / 86027 / 72848
+
+Bluetooth Alarms Statistics:
+  Total Alarms: 0
+
+Coordinated Set Service Client:
+
+Hearing Access Service Client:
+  "No known HAS devices"
+
+Hearing Aid Manager:
+  Hearing Aid Audio HAL:
+    Counts (underflow)                                      : 0
+    Bytes (underflow)                                       : 0
+    Last update time ago in ms (underflow)                  : 0
+
+Device Groups Manager:
+  Not initialized 
+LeAudio Manager: 
+  Not initialized 
+  LE AudioHalClient:
+    Counts (underflow)                                      : 0
+    Bytes (underflow)                                       : 0
+    Last update time ago in ms (underflow)                  : 0
+
+ AudioSetConfigurationProvider not initialized: config provider: 0, pimpl: 0 
+
+Le Audio Broadcaster:
+
+Volume Control Manager:
+
+
+connection_manager state:
+	no Low Energy connection attempts
+
+BT Quality Report Events: 
+Event queue is empty.
+shim::legacy::dumpsys Dumping shim legacy targets:1
+ ----- shim::legacy::pan -----
+shim::legacy::pan Connections:0 roles configured:C.N[0x5] current:...[0x0] previous:...[0x0]
+shim::legacy::pan service_name_user:"Android Network User"
+shim::legacy::pan service_name_nap:"Android Network Access Point"
+ ----- shim::legacy::hid -----
+shim::legacy::hid status:BTIF_HH_ENABLED num_devices:0
+shim::legacy::hid status:BTIF_HH_ENABLED
+ ----- shim::legacy::record -----
+ ----- shim::legacy::acl -----
+shim::acl Shadow le accept list              size:0   controller_max_size:16
+shim::acl Shadow le address resolution list  size:0   controller_max_size:16
+ ----- shim::legacy::l2cap -----
+ ----- shim::legacy::btm -----
+shim::legacy::btm  2026-11-28 11:23:25.828 Initialized btm history
+shim::legacy::btm  2026-11-28 11:23:27.269 PAN    Registered               : xx:xx:xx:xx:00:00 
+shim::legacy::btm  2026-11-28 11:23:27.270 PAN    Role change              : xx:xx:xx:xx:00:00 role:0x5
+ ----- Filtering as Developer -----
+{
+  title: "----- Gd Dumpsys ------",
+  init_flags: {
+    title: "----- Init Flags -----",
+    gd_advertising_enabled: true,
+    gd_scanning_enabled: true,
+    gd_acl_enabled: true,
+    gd_hci_enabled: true,
+    gd_controller_enabled: true,
+    always_send_services_if_gatt_disc_done_is_enabled: true,
+    asynchronously_start_l2cap_coc_is_enabled: true,
+    btaa_hci_is_enabled: true,
+    bta_dm_clear_conn_id_on_client_close_is_enabled: true,
+    btm_dm_flush_discovery_queue_on_search_cancel_is_enabled: false,
+    clear_hidd_interrupt_cid_on_disconnect_is_enabled: true,
+    delay_hidh_cleanup_until_hidh_ready_start_is_enabled: true,
+    gatt_robust_caching_client_is_enabled: false,
+    gatt_robust_caching_server_is_enabled: false,
+    gd_core_is_enabled: false,
+    gd_l2cap_is_enabled: false,
+    gd_link_policy_is_enabled: false,
+    gd_remote_name_request_is_enabled: false,
+    gd_rust_is_enabled: false,
+    gd_security_is_enabled: false,
+    get_hci_adapter: 0,
+    irk_rotation_is_enabled: false,
+    leaudio_targeted_announcement_reconnection_mode_is_enabled: false,
+    logging_debug_enabled_for_all_is_enabled: false,
+    pass_phy_update_callback_is_enabled: true,
+    queue_l2cap_coc_while_encrypting_is_enabled: true,
+    sdp_serialization_is_enabled: true,
+    sdp_skip_rnr_if_known_is_enabled: true,
+    trigger_advertising_callbacks_on_first_resume_after_pause_is_enabled: true
+  },
+  wakelock_manager_data: {
+    title: "Bluetooth Wakelock Statistics",
+    is_acquired: false,
+    is_native: true,
+    acquired_count: 1,
+    released_count: 1,
+    acquired_error_count: 0,
+    released_error_count: 0,
+    last_acquire_error_code: 0,
+    last_release_error_code: 0,
+    last_acquired_timestamp_millis: 450,
+    last_released_timestamp_millis: 17851,
+    last_interval_millis: 450,
+    max_interval_millis: 450,
+    min_interval_millis: 450,
+    avg_interval_millis: 450,
+    total_interval_millis: 450,
+    total_time_since_reset_millis: 33686673
+  },
+  shim_dumpsys_data: {
+    title: "----- Shim Dumpsys -----",
+    number_of_bundled_schemas: 8
+  },
+  hci_acl_manager_dumpsys_data: {
+    title: "----- Acl Manager Dumpsys -----",
+    le_filter_accept_list_count: 0,
+    le_filter_accept_list: [
+
+    ],
+    le_connectability_state: "ConnectabilityState::DISARMED",
+    le_create_connection_timeout_alarms_count: 0
+  },
+  hci_controller_dumpsys_data: {
+    title: "----- Hci Controller Dumpsys -----",
+    local_version_information: {
+      hci_version: "V_5_3",
+      hci_revision: 0,
+      lmp_version: "V_5_3",
+      manufacturer_name: 224,
+      lmp_subversion: 0
+    },
+    acl_buffer_size: {
+      data_packet_length: 1023,
+      total_num_packets: 10
+    },
+    sco_buffer_size: {
+      data_packet_length: 255,
+      total_num_packets: 10
+    },
+    iso_buffer_size: {
+      data_packet_length: 1021,
+      total_num_packets: 12
+    },
+    le_buffer_size: {
+      data_packet_length: 27,
+      total_num_packets: 20
+    },
+    le_connect_list_size: 16,
+    le_resolving_list_size: 16,
+    le_maximum_data_length: {
+      supported_max_tx_octets: 74,
+      supported_max_tx_time: 338,
+      supported_max_rx_octets: 64,
+      supported_max_rx_time: 328
+    },
+    le_maximum_advertising_data_length: 512,
+    le_suggested_default_data_length: 27,
+    le_number_supported_advertising_sets: 16,
+    le_periodic_advertiser_list_size: 8,
+    local_supported_commands: [
+      {
+        index: 0,
+        value: 243
+      },
+      {
+        index: 1,
+        value: 255
+      },
+      {
+        index: 2,
+        value: 239
+      },
+      {
+        index: 3,
+        value: 3
+      },
+      {
+        index: 4,
+        value: 206
+      },
+      {
+        index: 5,
+        value: 255
+      },
+      {
+        index: 6,
+        value: 131
+      },
+      {
+        index: 7,
+        value: 255
+      },
+      {
+        index: 8,
+        value: 63
+      },
+      {
+        index: 9,
+        value: 63
+      },
+      {
+        index: 10,
+        value: 255
+      },
+      {
+        index: 11,
+        value: 31
+      },
+      {
+        index: 12,
+        value: 254
+      },
+      {
+        index: 13,
+        value: 15
+      },
+      {
+        index: 14,
+        value: 232
+      },
+      {
+        index: 15,
+        value: 110
+      },
+      {
+        index: 16,
+        value: 255
+      },
+      {
+        index: 17,
+        value: 247
+      },
+      {
+        index: 18,
+        value: 131
+      },
+      {
+        index: 19,
+        value: 255
+      },
+      {
+        index: 20,
+        value: 252
+      },
+      {
+        index: 21,
+        value: 0
+      },
+      {
+        index: 22,
+        value: 4
+      },
+      {
+        index: 23,
+        value: 24
+      },
+      {
+        index: 24,
+        value: 227
+      },
+      {
+        index: 25,
+        value: 247
+      },
+      {
+        index: 26,
+        value: 255
+      },
+      {
+        index: 27,
+        value: 255
+      },
+      {
+        index: 28,
+        value: 127
+      },
+      {
+        index: 29,
+        value: 63
+      },
+      {
+        index: 30,
+        value: 0
+      },
+      {
+        index: 31,
+        value: 0
+      },
+      {
+        index: 32,
+        value: 254
+      },
+      {
+        index: 33,
+        value: 240
+      },
+      {
+        index: 34,
+        value: 251
+      },
+      {
+        index: 35,
+        value: 127
+      },
+      {
+        index: 36,
+        value: 254
+      },
+      {
+        index: 37,
+        value: 255
+      },
+      {
+        index: 38,
+        value: 255
+      },
+      {
+        index: 39,
+        value: 7
+      },
+      {
+        index: 40,
+        value: 0
+      },
+      {
+        index: 41,
+        value: 32
+      },
+      {
+        index: 42,
+        value: 0
+      },
+      {
+        index: 43,
+        value: 0
+      },
+      {
+        index: 44,
+        value: 154
+      },
+      {
+        index: 45,
+        value: 1
+      },
+      {
+        index: 46,
+        value: 3
+      },
+      {
+        index: 47,
+        value: 0
+      },
+      {
+        index: 48,
+        value: 0
+      },
+      {
+        index: 49,
+        value: 0
+      },
+      {
+        index: 50,
+        value: 0
+      },
+      {
+        index: 51,
+        value: 0
+      },
+      {
+        index: 52,
+        value: 0
+      },
+      {
+        index: 53,
+        value: 0
+      },
+      {
+        index: 54,
+        value: 0
+      },
+      {
+        index: 55,
+        value: 0
+      },
+      {
+        index: 56,
+        value: 0
+      },
+      {
+        index: 57,
+        value: 0
+      },
+      {
+        index: 58,
+        value: 0
+      },
+      {
+        index: 59,
+        value: 0
+      },
+      {
+        index: 60,
+        value: 0
+      },
+      {
+        index: 61,
+        value: 0
+      },
+      {
+        index: 62,
+        value: 0
+      },
+      {
+        index: 63,
+        value: 0
+      }
+    ],
+    extended_lmp_features_array: [
+      9735656339825229567,
+      2,
+      768
+    ],
+    le_local_supported_features: 70514773080575,
+    le_supported_states: 4398046511103,
+    vendor_capabilities: {
+      is_supported: 1,
+      max_advt_instances: 0,
+      offloaded_resolution_of_private_address: 0,
+      total_scan_results_storage: 0,
+      max_irk_list_sz: 16,
+      filtering_support: 1,
+      max_filter: 16,
+      activity_energy_info_support: 0,
+      version_supported: 262,
+      total_num_of_advt_tracked: 16,
+      extended_scan_support: 0,
+      debug_logging_supported: 0,
+      le_address_generation_offloading_support: 0,
+      a2dp_source_offload_capability_mask: 0,
+      bluetooth_quality_report_support: 0
+    }
+  },
+  activity_attribution_dumpsys_data: {
+    title_device_wakeup: "----- Device-based Wakeup Attribution Dumpsys -----",
+    num_device_wakeup: 0,
+    device_wakeup_attribution: [
+
+    ],
+    title_device_activity: "----- Device-based Activity Attribution Dumpsys -----",
+    num_device_activity: 0,
+    device_activity_aggregation: [
+
+    ],
+    title_app_wakeup: "----- App-based Wakeup Attribution Dumpsys -----",
+    num_app_wakeup: 0,
+    app_wakeup_attribution: [
+
+    ],
+    title_app_activity: "----- App-based Activity Attribution Dumpsys -----",
+    num_app_activity: 0,
+    app_activity_aggregation: [
+
+    ]
+  }
+}
+
+=== media_session (look for ART / ALBUM_ART / bluetooth browser) ===
+
+### shell dumpsys media_session
+MEDIA SESSION SERVICE (dumpsys media_session)
+
+6 sessions listeners.
+Global priority session is com.android.server.telecom/HeadsetMediaButton (userId=0)
+  HeadsetMediaButton com.android.server.telecom/HeadsetMediaButton (userId=0)
+    ownerPid=589, ownerUid=1000, userId=0
+    package=com.android.server.telecom
+    launchIntent=null
+    mediaButtonReceiver=null
+    active=false
+    flags=65537
+    rating type=0
+    controllers: 0
+    state=null
+    audioAttrs=AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle=null
+    volumeType=1, controlType=2, max=0, current=0
+    metadata: null
+    queueTitle=null, size=0
+User Records:
+Record for full_user=0
+  Volume key long-press listener: null
+  Volume key long-press listener package: 
+  Media key listener: null
+  Media key listener package: 
+  OnMediaKeyEventDispatchedListener: added 0 listener(s)
+  OnMediaKeyEventSessionChangedListener: added 0 listener(s)
+  Last MediaButtonReceiver: null
+  Media button session is null
+  Sessions Stack - have 0 sessions:
+Record for full_user=10
+  Volume key long-press listener: null
+  Volume key long-press listener package: 
+  Media key listener: null
+  Media key listener package: 
+  OnMediaKeyEventDispatchedListener: added 0 listener(s)
+  OnMediaKeyEventSessionChangedListener: added 1 listener(s)
+    from com.google.android.bluetooth
+  Last MediaButtonReceiver: null
+  Media button session is null
+  Sessions Stack - have 3 sessions:
+    CarPlayMusic com.carplay.music/CarPlayMusic (userId=10)
+      ownerPid=15251, ownerUid=1010204, userId=10
+      package=com.carplay.music
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=true
+      flags=3
+      rating type=0
+      controllers: 3
+      state=PlaybackState {state=2, position=55486, buffered position=0, speed=0.0, updated=32537721, actions=822, custom actions=[], active item id=-1, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
+      volumeType=1, controlType=2, max=0, current=0
+      metadata: size=4, description=Neon Highways, Night Driver, After Dark
+      queueTitle=null, size=0
+    LOCAL_MEDIA_SESSION com.android.car.media.localmediaplayer/LOCAL_MEDIA_SESSION (userId=10)
+      ownerPid=2922, ownerUid=1010125, userId=10
+      package=com.android.car.media.localmediaplayer
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=false
+      flags=3
+      rating type=0
+      controllers: 1
+      state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=17558, actions=0, custom actions=[], active item id=-1, error=Missing permission.}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
+      volumeType=1, controlType=2, max=0, current=0
+      metadata: null
+      queueTitle=null, size=0
+    BluetoothMediaBrowserService com.google.android.bluetooth/BluetoothMediaBrowserService (userId=10)
+      ownerPid=1823, ownerUid=1001002, userId=10
+      package=com.google.android.bluetooth
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=false
+      flags=3
+      rating type=0
+      controllers: 0
+      state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=19047, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
+      volumeType=1, controlType=2, max=0, current=0
+      metadata: null
+      queueTitle=Now Playing, size=0
+Audio playback (lastly played comes first)
+Media session config:
+  media_button_receiver_fgs_allowlist_duration_ms: [cur: 10000, def: 10000]
+  media_session_calback_fgs_allowlist_duration_ms: [cur: 10000, def: 10000]
+  media_session_callback_fgs_while_in_use_temp_allow_duration_ms: [cur: 10000, def: 10000]
+
+=== brief logcat snapshot (last ~200 matching lines) ===
+11-29 11:43:06.215 W/libc    (15367): Access denied finding property "persist.bluetooth.avrcpversion"
+11-29 11:45:03.689 W/libc    (15562): Access denied finding property "persist.bluetooth.avrcpversion"
+11-29 11:45:03.717 W/libc    (15566): Access denied finding property "persist.bluetooth.avrcp.version"
+
+=== done ===
+Play Apple Music on the phone, then re-run while audio is playing.
+Positive CT Cover Art signals: AvrcpCoverArtManager, AvrcpBipClient, Cover Artwork Enabled, ART_URI on BluetoothMediaBrowserService.

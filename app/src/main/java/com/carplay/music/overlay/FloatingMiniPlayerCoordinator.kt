@@ -46,6 +46,7 @@ class FloatingMiniPlayerCoordinator(
 
     init {
         window.onTogglePlayPause = { controller.togglePlayPause() }
+        window.onSkipPrevious = { controller.skipPrevious() }
         window.onSkipNext = { controller.skipNext() }
         window.onDismiss = {
             userDismissed = true
@@ -56,24 +57,27 @@ class FloatingMiniPlayerCoordinator(
             window.hide()
         }
 
-        ProcessLifecycleOwner.get().lifecycle.addObserver(
-            object : DefaultLifecycleObserver {
-                override fun onStart(owner: LifecycleOwner) {
-                    appInForeground = true
-                    withinPauseGrace = false
-                    pauseHideJob?.cancel()
-                    pauseHideJob = null
-                    lastVisualKey = null
-                    applyWindow(controller.playerState.value)
-                }
+        // OEM / multi-user head units sometimes fail ProcessLifecycle init — stay "foreground".
+        runCatching {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(
+                object : DefaultLifecycleObserver {
+                    override fun onStart(owner: LifecycleOwner) {
+                        appInForeground = true
+                        withinPauseGrace = false
+                        pauseHideJob?.cancel()
+                        pauseHideJob = null
+                        lastVisualKey = null
+                        applyWindow(controller.playerState.value)
+                    }
 
-                override fun onStop(owner: LifecycleOwner) {
-                    appInForeground = false
-                    lastVisualKey = null
-                    applyWindow(controller.playerState.value)
-                }
-            },
-        )
+                    override fun onStop(owner: LifecycleOwner) {
+                        appInForeground = false
+                        lastVisualKey = null
+                        applyWindow(controller.playerState.value)
+                    }
+                },
+            )
+        }
 
         // Play/pause / track edges only — ignore position ticks.
         scope.launch {

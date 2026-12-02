@@ -47,6 +47,7 @@ class FloatingMiniPlayerWindow(
     private var lastCoverKey: String? = null
 
     var onTogglePlayPause: (() -> Unit)? = null
+    var onSkipPrevious: (() -> Unit)? = null
     var onSkipNext: (() -> Unit)? = null
     var onDismiss: (() -> Unit)? = null
 
@@ -171,8 +172,18 @@ class FloatingMiniPlayerWindow(
         playPauseButton = playPause
         row.addView(playPause)
 
+        val previous = ImageButton(appContext).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(44))
+            setBackgroundColor(0x00000000)
+            setImageResource(android.R.drawable.ic_media_previous)
+            setColorFilter(0xFFFFFFFF.toInt())
+            contentDescription = "Previous"
+            setOnClickListener { onSkipPrevious?.invoke() }
+        }
+        row.addView(previous)
+
         val next = ImageButton(appContext).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(44))
             setBackgroundColor(0x00000000)
             setImageResource(android.R.drawable.ic_media_next)
             setColorFilter(0xFFFFFFFF.toInt())

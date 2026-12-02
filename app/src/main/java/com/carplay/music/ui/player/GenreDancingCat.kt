@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,6 +50,9 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+
+/** Drawn cat box size on Playing (2× the original 112.dp). */
+internal val DancingCatSize: Dp = 224.dp
 
 /**
  * Foreground-only dancing cat from cover colors.
@@ -132,7 +136,7 @@ fun GenreDancingCat(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val catSize = 112.dp
+        val catSize = DancingCatSize
         val catPx = with(density) { catSize.toPx() }
         val topPad = with(density) { 56.dp.toPx() }
         val edgePad = with(density) { 8.dp.toPx() }
@@ -141,7 +145,7 @@ fun GenreDancingCat(
 
         val offsetX = remember { Animatable(edgePad) }
         val offsetY = remember { Animatable(maxY * 0.72f) }
-        val minHopPx = with(density) { 72.dp.toPx() }
+        val minHopPx = with(density) { (DancingCatSize * 0.64f).toPx() }
 
         // Roam only while dancing — paused during milk rest (saves animation work).
         LaunchedEffect(dancing, params.roamIntervalMs, maxX, maxY, edgePad, topPad, minHopPx) {
@@ -197,10 +201,12 @@ fun GenreDancingCat(
                     params = params,
                     fur = colors.fur,
                     accent = colors.accent,
+                    catSize = catSize,
                 )
                 resting -> RestingMilkCat(
                     fur = colors.fur,
                     accent = colors.accent,
+                    catSize = catSize,
                 )
                 else -> DrawnCat(
                     fur = colors.fur,
@@ -264,6 +270,7 @@ private fun AnimatedDrawnCat(
     params: CatDanceParams,
     fur: Color,
     accent: Color,
+    catSize: Dp,
 ) {
     val transition = rememberInfiniteTransition(label = "genre-cat")
     val phase by transition.animateFloat(
@@ -276,12 +283,14 @@ private fun AnimatedDrawnCat(
         label = "cat-phase",
     )
     val angle = phase * 2f * PI.toFloat()
-    val bounce = sin(angle.toDouble()).toFloat() * params.bounceDp
+    // Motion amplitudes scale with cat size (params tuned for the original 112.dp).
+    val motionScale = catSize / 112.dp
+    val bounce = sin(angle.toDouble()).toFloat() * params.bounceDp * motionScale
     val sway = when (params.style) {
         GenreCatStyle.HipHop, GenreCatStyle.Jazz, GenreCatStyle.Ambient ->
-            sin((angle * 0.5f).toDouble()).toFloat() * params.swayDp
+            sin((angle * 0.5f).toDouble()).toFloat() * params.swayDp * motionScale
         else ->
-            sin((angle * 1.2f).toDouble()).toFloat() * params.swayDp
+            sin((angle * 1.2f).toDouble()).toFloat() * params.swayDp * motionScale
     }
     val spin = when (params.style) {
         GenreCatStyle.Rock -> sin(angle.toDouble()).toFloat() * 8f
@@ -302,7 +311,7 @@ private fun AnimatedDrawnCat(
         phase = phase,
         pose = CatPose.Dancing,
         modifier = Modifier
-            .size(112.dp)
+            .size(catSize)
             .graphicsLayer {
                 translationY = -bounce
                 translationX = sway
@@ -316,6 +325,7 @@ private fun AnimatedDrawnCat(
 private fun RestingMilkCat(
     fur: Color,
     accent: Color,
+    catSize: Dp,
 ) {
     val transition = rememberInfiniteTransition(label = "milk-cat")
     // ~1.2s period — far fewer frames of work than dance (~0.3–0.7s).
@@ -329,6 +339,7 @@ private fun RestingMilkCat(
         label = "sip-phase",
     )
     val sip = sin((phase * 2f * PI).toDouble()).toFloat()
+    val motionScale = catSize / 112.dp
     DrawnCat(
         fur = fur,
         accent = accent,
@@ -336,9 +347,9 @@ private fun RestingMilkCat(
         phase = phase,
         pose = CatPose.Drinking,
         modifier = Modifier
-            .size(112.dp)
+            .size(catSize)
             .graphicsLayer {
-                translationY = 4f + sip * 2.5f
+                translationY = (4f + sip * 2.5f) * motionScale
                 rotationZ = -6f + sip * 3f
             },
     )

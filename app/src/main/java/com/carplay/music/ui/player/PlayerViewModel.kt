@@ -2,6 +2,7 @@ package com.carplay.music.ui.player
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.carplay.music.data.bluetooth.MediaSessionArtProbe
 import com.carplay.music.domain.PlayerState
 import com.carplay.music.playback.PlayerController
 import kotlinx.coroutines.flow.StateFlow
@@ -25,4 +26,6 @@ class PlayerViewModel(
     fun refreshConnection() {
         controller.refreshConnection()
     }
+
+    fun artProbe(): MediaSessionArtProbe = controller.artProbe()
 }

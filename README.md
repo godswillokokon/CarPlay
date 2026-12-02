@@ -32,7 +32,7 @@ Built as a head-unit player for drives with a **toddler** — the optional danci
 ./gradlew :app:testDebugUnitTest
 ```
 
-Playing seeds a **demo queue paused** when no phone is connected (tap play to exercise the UI). For phone control, see **[docs/SETUP_BLUETOOTH.md](docs/SETUP_BLUETOOTH.md)**.
+Idle Playing stays empty until the phone publishes Now Playing (grant media access for title/art). For phone control, see **[docs/SETUP_BLUETOOTH.md](docs/SETUP_BLUETOOTH.md)**.
 
 **Ship a signed build:** **[docs/RELEASE.md](docs/RELEASE.md)**.
 
@@ -41,6 +41,7 @@ Playing seeds a **demo queue paused** when no phone is connected (tap play to ex
 | Doc | Contents |
 |-----|----------|
 | [docs/SETUP_BLUETOOTH.md](docs/SETUP_BLUETOOTH.md) | Pairing, permissions, troubleshooting |
+| [docs/AVRCP_COVER_ART.md](docs/AVRCP_COVER_ART.md) | Apple Music album art / AVRCP Cover Art probe + go-no-go |
 | [docs/RELEASE.md](docs/RELEASE.md) | Versioning, signing, pre-flight checklist |
 | [docs/fonts/OFL_Outfit.txt](docs/fonts/OFL_Outfit.txt) | Outfit font — SIL Open Font License |
 

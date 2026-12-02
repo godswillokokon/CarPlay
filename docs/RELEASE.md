@@ -46,7 +46,7 @@ RELEASE_KEY_PASSWORD=...
 # AAB: app/build/outputs/bundle/release/app-release.aab
 ```
 
-Without signing properties, AGP still builds a release artifact (unsigned / debug-signed depending on AGP). Prefer setting the four properties above for installable releases.
+Without signing properties, **release is signed with the debug keystore** so you can sideload onto a head unit (`app-release.apk`). Prefer setting the four `RELEASE_*` properties above for a real production key before wider distribution.
 
 ## R8 mapping (crash deobfuscation)
 

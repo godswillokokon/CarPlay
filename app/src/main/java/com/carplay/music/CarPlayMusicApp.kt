@@ -9,7 +9,8 @@ class CarPlayMusicApp : Application() {
     lateinit var playerController: PlayerController
         private set
 
-    lateinit var floatingMiniCoordinator: FloatingMiniPlayerCoordinator
+    /** Null if overlay init fails on a quirky OEM — Playing still works. */
+    var floatingMiniCoordinator: FloatingMiniPlayerCoordinator? = null
         private set
 
     override fun onCreate() {
@@ -32,6 +33,8 @@ class CarPlayMusicApp : Application() {
         }
         super.onCreate()
         playerController = PlayerController.get(this)
-        floatingMiniCoordinator = FloatingMiniPlayerCoordinator(this, playerController)
+        floatingMiniCoordinator = runCatching {
+            FloatingMiniPlayerCoordinator(this, playerController)
+        }.getOrNull()
     }
 }

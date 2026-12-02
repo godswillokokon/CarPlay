@@ -3,36 +3,27 @@ package com.carplay.music.playback
 import android.app.Application
 import com.carplay.music.data.bluetooth.BluetoothConnectionMonitor
 import com.carplay.music.data.bluetooth.BluetoothConnectionState
-import com.carplay.music.data.bluetooth.isMediaConnected
+import com.carplay.music.data.bluetooth.MediaSessionArtProbe
+import com.carplay.music.data.bluetooth.NotificationAccess
 import com.carplay.music.domain.BluetoothRemotePlayerFactory
-import com.carplay.music.domain.FakePlayer
 import com.carplay.music.domain.PlayerFacade
 import com.carplay.music.domain.PlayerState
-import com.carplay.music.domain.SampleTracks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
  * Process-scoped playback bridge shared by the UI and the media notification service.
- * Owns FakePlayer + BluetoothRemotePlayer; does not decode audio itself.
+ * Always remotes the phone via [com.carplay.music.domain.BluetoothRemotePlayer] — no demo queue.
  */
 class PlayerController private constructor(
     private val app: Application,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    private val fakePlayer = FakePlayer(scope).also { player ->
-        // Seed UI with a demo queue, but do not auto-play in production.
-        player.setQueue(SampleTracks.demoQueue, startIndex = 0)
-    }
 
     private val bluetoothPlayer = BluetoothRemotePlayerFactory
         .create(app, scope)
@@ -45,39 +36,10 @@ class PlayerController private constructor(
 
     val connectionState: StateFlow<BluetoothConnectionState> = connectionMonitor.state
 
-    private val useBluetooth: StateFlow<Boolean> = combine(
-        connectionMonitor.state,
-        bluetoothPlayer.state,
-    ) { connection, btState ->
-        connection.isMediaConnected() || btState.sessionActive
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = false,
-    )
-
-    val playerState: StateFlow<PlayerState> = combine(
-        useBluetooth,
-        bluetoothPlayer.state,
-        fakePlayer.state,
-    ) { bluetooth, btState, fakeState ->
-        if (bluetooth) btState else fakeState
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = fakePlayer.state.value,
-    )
+    /** Live Bluetooth remote state (empty until a phone session / AVRCP metadata appears). */
+    val playerState: StateFlow<PlayerState> = bluetoothPlayer.state
 
     init {
-        // Stop demo ticker while Bluetooth owns the UI — saves CPU on low-end HUs.
-        scope.launch {
-            useBluetooth.collect { bluetooth ->
-                if (bluetooth) {
-                    fakePlayer.pause()
-                }
-            }
-        }
-        // FGS only while demo is playing, or a phone media session is active (not idle A2DP).
         scope.launch {
             playerState
                 .map { state -> shouldRunForegroundService(state) }
@@ -106,10 +68,16 @@ class PlayerController private constructor(
 
     fun refreshConnection() {
         connectionMonitor.refresh()
+        bluetoothPlayer.refreshSessions()
     }
 
-    private fun activePlayer(): PlayerFacade =
-        if (useBluetooth.value) bluetoothPlayer else fakePlayer
+    /** Field proof of MediaMetadata art keys (AVRCP Cover Art only if system published them). */
+    fun artProbe(): MediaSessionArtProbe {
+        bluetoothPlayer.refreshSessions()
+        return bluetoothPlayer.artProbe(NotificationAccess.isGranted(app))
+    }
+
+    private fun activePlayer(): PlayerFacade = bluetoothPlayer
 
     companion object {
         @Volatile
